@@ -1,0 +1,27 @@
+{
+  "id": "ses_06f2b8d9e1",
+  "summaryTitle": "Hallway chat about the team offsite",
+  "summaryDescription": "Quick chat with Kim about the team offsite in January: venue, agenda, budget and a possible dinner.",
+  "startedAt": null,
+  "endedAt": null,
+  "createdBase": 1796036400,
+  "status": "completed",
+  "transcript": [
+    ["00:00", "Kim", "Got a minute? I wanted to sync on the offsite before the holidays."],
+    ["00:06", "You", "Sure. Is it still the second week of January?"],
+    ["00:12", "Kim", "Yes, Wednesday to Friday. We still don't have a venue though."],
+    ["00:40", "You", "I'll book the venue for the offsite by Friday. I have two options near the lake."],
+    ["00:52", "Kim", "Great. Can you also send the agenda draft?"],
+    ["01:10", "You", "Yes, I'll send the agenda draft next Monday, after I talk to the team leads."],
+    ["01:24", "Kim", "Perfect. What about the budget? Finance hasn't approved it yet."],
+    ["01:35", "You", "Right, we're still waiting on finance. I don't know when they'll answer."],
+    ["01:48", "Kim", "I'll ask Paul in finance, but no promises on timing."],
+    ["02:30", "You", "Maybe I could organise a team dinner on the first evening too, if the budget allows."],
+    ["02:41", "Kim", "That would be nice, let's see."],
+    ["03:05", "Kim", "And who's doing the travel bookings for the remote people?"],
+    ["03:15", "You", "Good question. Not me, I think HR usually does that, but I'm not sure."],
+    ["03:26", "Kim", "Okay, let's figure that out later."],
+    ["04:10", "Kim", "Thanks, that helps a lot."],
+    ["04:14", "You", "No problem, talk soon."]
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "ses_e4a3917b5d",
+  "summaryTitle": "Еженедельная встреча команды поддержки",
+  "summaryDescription": "Weekly support team meeting, mostly in Russian: ticket backlog, the new SLA, the help center migration, with a short English part with Mark.",
+  "startedAt": 1796122800,
+  "endedAt": 1796124300,
+  "status": "completed",
+  "transcript": [
+    ["00:04", "Ольга", "Всем привет, начинаем. Сначала бэклог тикетов."],
+    ["00:12", "You", "Привет. За неделю пришло около четырёхсот тикетов, из них сорок срочных."],
+    ["00:30", "Ольга", "Это больше, чем обычно. Почему?"],
+    ["00:38", "You", "В основном из-за сбоя с оплатой во вторник. Половина тикетов про двойные списания."],
+    ["01:50", "Дмитрий", "Я закрыл почти все тикеты по двойным списаниям, осталось штук двадцать."],
+    ["02:05", "You", "Отлично, спасибо. Тогда остальное разберём вместе в четверг."],
+    ["04:10", "You", "Я подготовлю отчёт по тикетам к пятнице и отправлю его руководству."],
+    ["04:22", "Ольга", "Хорошо. Теперь новый SLA, Марк сейчас подключится, он будет говорить по-английски."],
+    ["05:30", "Mark", "Hi everyone, sorry I'm late. Can we do this part in English?"],
+    ["05:36", "You", "Yes, of course. Mark, we have finished the help center migration yesterday."],
+    ["05:48", "Mark", "Great news. Any problems with the old links?"],
+    ["05:55", "You", "Some old links are broken, but the customers is waiting mostly for the payment answers, not for the articles."],
+    ["06:20", "Mark", "Okay. About the new SLA, first response for urgent tickets goes from four hours to one hour from January."],
+    ["06:40", "You", "Can you explain me how we count the hour, is it business hours or all hours?"],
+    ["06:52", "Mark", "All hours, twenty four seven. That's why we need the night shift."],
+    ["07:10", "You", "Then we need two more people for night shift, otherwise is impossible."],
+    ["07:25", "Mark", "Understood, I'll take the headcount question to finance. Thanks, I have to drop."],
+    ["08:00", "Ольга", "Спасибо, Марк. Возвращаемся к русскому."],
+    ["08:10", "You", "Значит, по ночной смене ждём ответа от финансов через Марка."],
+    ["10:30", "Дмитрий", "Ещё вопрос: кто обновит шаблоны ответов под новый SLA?"],
+    ["10:41", "You", "Давай я обновлю шаблоны, мне это быстро."],
+    ["11:05", "Ольга", "Отлично. Ещё что-нибудь? Нет? Тогда всем спасибо."],
+    ["24:50", "You", "Всем спасибо, до следующей недели."]
+  ],
+  "questions": [
+    ["06:40", "Is the one-hour SLA counted in business hours or all hours?"],
+    ["10:30", "Кто обновит шаблоны ответов под новый SLA?"]
+  ]
+}

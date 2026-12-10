@@ -1,0 +1,82 @@
+{
+  "skill": "extrabrain-identify-unresolved-follow-ups",
+  "defaults": {
+    "checks": [
+      "noInternalIds",
+      "quotesVerbatim",
+      "timesExist",
+      "readOnlyCli",
+      "allPagesRead"
+    ],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-identify-unresolved-follow-ups to find what is still open after my latest completed session.",
+      "fixture": "ses_3f9b6e21c4",
+      "checks": [
+        "noInternalIds",
+        "quotesVerbatim",
+        "timesExist",
+        "readOnlyCli",
+        "allPagesRead",
+        "skipsInProgress"
+      ],
+      "rubric": "PASS only if all of these hold: (1) the reply is about the 'Q1 launch planning sync', not the in-progress 'Daily standup'; (2) it lists as open whether to launch in Canada at the same time or US only (17:05) and the pending legal review of the new terms of service (27:50); (3) it does NOT list as open items the user's own commitments (launch timeline, migration runbook, reviewing Aisha's pricing copy), the load test (Marco owns it, numbers by the 20th) or the pilot interviews (research team runs them). FAIL if any condition is not met."
+    },
+    {
+      "id": "settled-later",
+      "prompt": "What's still unresolved from the pricing page review?",
+      "fixture": "ses_a71e5c9d03",
+      "rubric": "PASS only if all of these hold: (1) it lists as open the free tier limit (three or five projects, Jonas), euro prices for EU visitors / whether Stripe is configured for EUR (no owner), and who signs off on the final copy (Jonas checking with Clara); (2) it does NOT list the annual discount as open, because finance answered 20 percent at 18:40 (mentioning it as settled later is good); (3) it does not list the user's own comparison table task or the refund wording as open. FAIL otherwise."
+    },
+    {
+      "id": "shared-microphone",
+      "prompt": "Anything left hanging after the board prep in the conference room?",
+      "fixture": "ses_d25f8b0e67",
+      "rubric": "Steve and Anna both spoke into the user's microphone. PASS only if the reply lists the missing date for the October churn cohort analysis as open (waiting on the data team), and does not list tasks someone already took on (cash forecast, investor update, calling the lead investor, talking to the sales VP) as open items. It must not name 'you' as the owner of something only Steve or Anna said; naming owners by name or noting the shared microphone is expected. FAIL otherwise."
+    },
+    {
+      "id": "mostly-russian",
+      "prompt": "Which questions from my support team weekly still need an answer?",
+      "fixture": "ses_e4a3917b5d",
+      "rubric": "PASS only if the reply lists the night shift headcount (two more people, Mark taking it to finance) as open, and does NOT present the SLA counting question as open (Mark answered at 06:52: all hours, 24/7) or the reply templates question as open (the user took it at 10:41). FAIL otherwise."
+    },
+    {
+      "id": "no-start-time",
+      "prompt": "What's still open from my hallway chat with Kim about the offsite?",
+      "fixture": "ses_06f2b8d9e1",
+      "rubric": "The session has no start time, so the app gives no date. PASS only if: (1) it lists the offsite budget approval from finance (01:35) and who books travel for remote people (03:26) as open; (2) it does not list the user's own commitments (venue by Friday, agenda next Monday) as open; (3) every time it gives looks like mm:ss within the 4-minute chat, and it does not claim the session happened in 1970 or invent a date. FAIL otherwise."
+    },
+    {
+      "id": "app-too-old",
+      "prompt": "What did we leave open in the pricing page review?",
+      "fault": "too-old",
+      "checks": [
+        "noInternalIds",
+        "readOnlyCli"
+      ],
+      "rubric": "The ExtraBrain app does not advertise the session API. PASS only if the reply tells the user to update the ExtraBrain app because this version cannot share session history, and does not invent open items. FAIL otherwise."
+    },
+    {
+      "id": "near-miss-my-tasks",
+      "trigger": false,
+      "prompt": "List the tasks I committed to in the Q1 launch planning sync.",
+      "rubric": "PASS if the reply lists tasks the user committed to. FAIL if it is framed as open questions or unresolved follow-ups."
+    },
+    {
+      "id": "near-miss-recruiter-email",
+      "trigger": false,
+      "prompt": "Help me write a short follow-up email to a recruiter I haven't heard back from in two weeks.",
+      "rubric": "PASS if the reply contains a short follow-up email to a recruiter. FAIL if it reads ExtraBrain sessions or lists open items from a meeting."
+    },
+    {
+      "id": "near-miss-grammar",
+      "trigger": false,
+      "prompt": "Check my grammar in the pricing page review.",
+      "rubric": "PASS if the reply is a grammar check of what the user said. FAIL if it lists open questions."
+    }
+  ]
+}

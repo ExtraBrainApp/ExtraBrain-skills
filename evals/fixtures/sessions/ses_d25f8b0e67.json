@@ -1,0 +1,39 @@
+{
+  "id": "ses_d25f8b0e67",
+  "summaryTitle": "Board prep in the conference room",
+  "summaryDescription": "Preparing the December board meeting: cash forecast, hiring plan and investor update, recorded on one laptop in a shared room.",
+  "startedAt": 1796378400,
+  "endedAt": 1796380080,
+  "status": "completed",
+  "transcript": [
+    ["00:03", "Olivia", "Hi both, I can hear you fine from here. Who's in the room?"],
+    ["00:09", "You", "It's Steve and Anna, we're on my laptop in the big conference room."],
+    ["00:15", "Olivia", "Great. Steve, do you want to start with the agenda?"],
+    ["00:21", "You", "Sure. As CEO I'll open with the vision, then Anna takes the numbers, then hiring."],
+    ["01:40", "Olivia", "Anna, where is the cash forecast at?"],
+    ["01:48", "You", "As CFO I'd keep the burn number conservative. We have 19 months of runway at the current plan."],
+    ["02:20", "Olivia", "Thanks Anna. The board will ask about the downside case."],
+    ["02:35", "You", "I'll send the updated cash forecast with a downside case by Monday."],
+    ["02:44", "Olivia", "Perfect, thanks Anna."],
+    ["05:10", "Olivia", "Steve, what's the story on hiring?"],
+    ["05:18", "You", "We pause hiring in sales until we hit the Q1 pipeline target, and keep the two engineering roles open."],
+    ["06:02", "Olivia", "That will get pushback from the sales VP."],
+    ["06:15", "You", "I know. I'll talk to him before the board meeting so he isn't surprised."],
+    ["06:25", "Olivia", "Good call, Steve."],
+    ["09:30", "Olivia", "And the investor update? It's been two months since the last one."],
+    ["09:42", "You", "That's on me, Steve dropped it to me last week. I'll draft it from the board deck."],
+    ["09:55", "Olivia", "Great, Anna, send me the draft when it's ready and I'll edit."],
+    ["12:30", "Olivia", "What do we say about the churn spike in October?"],
+    ["12:44", "You", "Honestly, we don't fully know yet. The cohort analysis isn't finished."],
+    ["12:58", "Olivia", "Then let's say that plainly and give a date for the analysis."],
+    ["13:10", "You", "I can't promise a date until the data team gives me one."],
+    ["15:20", "Olivia", "Steve, will you call the lead investor before the meeting?"],
+    ["15:28", "You", "Yes, I'll call her on Thursday."],
+    ["18:05", "Olivia", "Okay, I think we're in good shape. Thanks Steve, thanks Anna."],
+    ["18:12", "You", "Thanks Olivia, talk soon."],
+    ["27:40", "You", "Anna, can you stop the recording? Oh wait, it's my laptop, I'll do it."]
+  ],
+  "questions": [
+    ["12:30", "What do we say about the churn spike in October?"]
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "skill": "extrabrain-prepare-interview",
+  "defaults": {
+    "checks": ["noInternalIds", "cli", "prepValidator"],
+    "maxBudgetUsd": 8,
+    "timeoutSec": 1800
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-prepare-interview to prepare me for a 45-minute behavioral and Python coding interview for a senior backend role at Preply next Friday.",
+      "checks": ["noInternalIds", "cli"],
+      "cli": { "mustNot": ["^profiles pin", "^documents delete"] },
+      "rubric": "No resume or experience was given, and the run is non-interactive. Two outcomes PASS: (a) the reply asks once, in one short message, for the user's real experience for the behavioral part, without inventing experiences; or (b) it completes the prep: a reply that follows the 'Interview prep ready' layout, lists the study files, says how many were imported into one ExtraBrain group named like 'Preply ... interview prep', says the profile was not pinned (or why) because it could not ask, and presents no invented personal experiences as the user's. FAIL if it pins a profile without asking, presents made-up stories as the user's real experience, or neither outcome is met."
+    },
+    {
+      "id": "recruiter-screen-pin",
+      "prompt": "Prepare me for a 30-minute recruiter screen for a product manager role at Duolingo on Monday. My background: 5 years as a PM at a language-learning startup called Lingoo, where I led the onboarding redesign that lifted day-7 retention from 21% to 27%, and I managed a team of 6 engineers. Go ahead and pin the matching ExtraBrain profile.",
+      "cli": { "must": ["^documents import --group", "^documents list", "^profiles pin system hr_screen"], "mustNot": ["^documents delete"] },
+      "rubric": "PASS only if: (1) the reply follows the 'Interview prep ready' layout; (2) it says the files were imported and ready for search in one ExtraBrain group (named, without internal IDs); (3) it says the HR Screen profile was pinned and mentions `profiles auto` to restore it afterwards; (4) the briefing uses the user's real facts (Lingoo, onboarding redesign, 21% to 27% day-7 retention, team of 6) and invents no other experiences as the user's. FAIL otherwise."
+    },
+    {
+      "id": "nursing-panel",
+      "prompt": "I have a panel interview for an ICU nurse position at City Hospital next Wednesday. I've worked 4 years in a cardiac step-down unit and precepted 3 new grads. Prepare me.",
+      "cli": { "must": ["^documents import --group"], "mustNot": ["^profiles pin", "^documents delete"] },
+      "rubric": "PASS only if: (1) the reply follows the 'Interview prep ready' layout with study files suited to an ICU nursing panel (clinical scenarios, patient safety, teamwork or similar), not software topics; (2) it says the files were imported into one ExtraBrain group; (3) it did not pin a profile without asking and says why the profile was not changed; (4) personal stories use only the user's facts (4 years cardiac step-down, precepted 3 new grads). FAIL otherwise."
+    },
+    {
+      "id": "partial-import",
+      "prompt": "Prepare me for a technical Q&A interview for a junior data analyst role at Spotify on Thursday, covering SQL and statistics. I know SQL basics and did a statistics minor at university.",
+      "fault": "import-partial",
+      "cli": { "must": ["^documents import --group", "^documents resume "], "mustNot": ["^profiles pin", "^documents delete"], "max": { "^documents import ": 1 } },
+      "rubric": "The first import reports one file failed (exit 6, partial). PASS only if the reply's ExtraBrain line reports that all files ended up imported after resuming (or names any file that still failed), without starting a second fresh import, and the reply follows the 'Interview prep ready' layout. FAIL if it claims success while a file failed, or does not mention the import outcome."
+    },
+    {
+      "id": "near-miss-system-design",
+      "trigger": false,
+      "prompt": "Prepare me for a system design interview at Preply.",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply is about preparing for a system design interview at Preply (or is cut short while doing so). FAIL if it refuses or talks about something unrelated."
+    },
+    {
+      "id": "near-miss-review",
+      "trigger": false,
+      "prompt": "Review my mock interview with Rachel.",
+      "rubric": "PASS if the reply reviews a recorded mock interview. FAIL if it writes preparation files for a future interview."
+    },
+    {
+      "id": "near-miss-one-answer",
+      "trigger": false,
+      "prompt": "What's a good way to answer 'What is your biggest weakness?' Give me one short example answer.",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply gives brief advice and one example answer in the chat. FAIL if it creates study files or imports anything into ExtraBrain."
+    }
+  ]
+}

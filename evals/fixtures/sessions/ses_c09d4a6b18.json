@@ -1,0 +1,32 @@
+{
+  "id": "ses_c09d4a6b18",
+  "summaryTitle": "Catch-up call with Sam",
+  "summaryDescription": "Friendly catch-up with Sam: hiking trip, Sam's upcoming job interview at a fintech, a book recommendation and weekend plans.",
+  "startedAt": 1796236200,
+  "endedAt": 1796237460,
+  "status": "completed",
+  "transcript": [
+    ["00:03", "Sam", "Hey! Can you hear me? The connection here is terrible."],
+    ["00:08", "You", "Yes, I hear you fine. How was the hiking trip?"],
+    ["00:14", "Sam", "Amazing. Three days in the Dolomites, it rained only once. My legs still hurt."],
+    ["00:30", "You", "I'm jealous. We wanted to go in September but my sister's wedding was the same weekend."],
+    ["01:20", "Sam", "Oh right, how was the wedding?"],
+    ["01:25", "You", "Really nice, small, maybe sixty people. My dad gave a speech and cried halfway through."],
+    ["02:40", "Sam", "Ha, that's sweet. So, big news: I have a job interview next Tuesday, at that fintech in Lisbon."],
+    ["02:52", "You", "No way, congrats! Is it the backend role you told me about?"],
+    ["03:00", "Sam", "Yes. I'm nervous about the system design part. I've never done one properly."],
+    ["03:12", "You", "You'll be fine. When I did mine, the main thing was to ask questions first and not jump into boxes and arrows."],
+    ["03:40", "Sam", "Do you have anything I could read?"],
+    ["03:46", "You", "There's a great article about designing a URL shortener step by step. I'll send you the link tonight."],
+    ["03:55", "Sam", "Thanks, that would help a lot."],
+    ["06:10", "You", "Also, are you still reading that sci-fi series? I finished the second book on the train."],
+    ["06:20", "Sam", "The one with the generation ship? I stopped after book one, it got slow."],
+    ["06:31", "You", "Book two is much better, the ending is crazy. Don't give up yet."],
+    ["09:15", "Sam", "What are you doing this weekend?"],
+    ["09:20", "You", "Probably nothing. Maybe the farmers market on Saturday and then a movie."],
+    ["09:32", "Sam", "If you're free Sunday, come over for lunch, Ana is making lasagna."],
+    ["09:40", "You", "I'd love that. Let me check with Leo and text you."],
+    ["20:40", "Sam", "Okay, I need to run. Good luck with everything."],
+    ["20:45", "You", "You too, and good luck on Tuesday!"]
+  ]
+}

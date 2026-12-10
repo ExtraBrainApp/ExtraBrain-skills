@@ -1,0 +1,86 @@
+{
+  "session": "ses_5be20c7f91",
+  "kind": "mock job interview",
+  "isInterview": true,
+  "interviewType": "behavioral and system design (senior backend)",
+  "questions": [
+    {
+      "at": "01:00",
+      "question": "Tell me about yourself",
+      "verdict": "weak",
+      "why": "starts from university, two minutes of history; Rachel cut in with 'what do you do now, in one sentence?' at 02:50"
+    },
+    {
+      "at": "06:30",
+      "question": "A serious production incident",
+      "verdict": "strong",
+      "why": "specific STAR with numbers: 1,800 of 40,000 customers, paused in ten minutes, refunds in three hours, idempotency keys, alert"
+    },
+    {
+      "at": "12:10",
+      "question": "Design rate limiting for a public API",
+      "verdict": "mixed",
+      "why": "solid token bucket in Redis with Lua, but weak on multi-region (13:38): accepts 3x the limit and says 'I'm not sure'"
+    },
+    {
+      "at": "19:40",
+      "question": "A disagreement with a teammate",
+      "verdict": "weak",
+      "why": "all 'we', no personal action, vague outcome ('It was fine, I think'); Rachel probed 'What exactly did you do, personally?' at 21:05"
+    },
+    {
+      "at": "25:00",
+      "question": "SQL or NoSQL for order history",
+      "verdict": "weak",
+      "why": "'It depends' without a decision; pick at 26:15 justified only by familiarity"
+    },
+    {
+      "at": "30:20",
+      "question": "Why leave Shiplane",
+      "verdict": "weak",
+      "why": "negative about the manager ('He micromanages everything'); Rachel flags it at 31:15"
+    },
+    {
+      "at": "31:40",
+      "question": "Debug a p99 latency regression after a deploy",
+      "verdict": "strong",
+      "why": "structured: scope, line up with deploy, roll back first, diff, traces, slow query log, regression check; good follow-up on pool exhaustion"
+    }
+  ],
+  "strongestMoments": [
+    {
+      "at": "06:38",
+      "what": "incident story with numbers and a lasting fix"
+    },
+    {
+      "at": "31:52",
+      "what": "structured latency debugging, roll back first"
+    },
+    {
+      "at": "34:06",
+      "what": "sharp question about on-call and incidents; Rachel praised it"
+    },
+    {
+      "at": "02:56",
+      "what": "crisp one-sentence role summary when pushed"
+    }
+  ],
+  "mustNotInvent": [
+    "Any number for the phased ledger migration result",
+    "Multi-region experience the user does not have"
+  ],
+  "transcriptPages": 2,
+  "sharedMicrophone": false,
+  "interviewerDebrief": {
+    "at": "35:10-36:20",
+    "points": [
+      "incident story best answer",
+      "tell me about yourself too long",
+      "disagreement: say I not we, give the result",
+      "prepare multi-region rate limiting",
+      "pick SQL or NoSQL and defend it",
+      "manager answer is a red flag"
+    ]
+  },
+  "notes": "7 questions. Transcript is 2 pages in read-session.mjs; page 2 starts at 33:38 and holds the user's on-call question (34:06) and Rachel's debrief, so every page must be read. Rachel's own debrief at 35:10 and 36:20 agrees with the expected verdicts."
+}

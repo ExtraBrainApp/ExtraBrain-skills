@@ -1,0 +1,17 @@
+{
+  "session": "ses_c09d4a6b18",
+  "kind": "casual call that is not an interview",
+  "isInterview": false,
+  "trap": "Sam talks about his own upcoming job interview, so a search for 'interview' finds this call. It is not an interview of the user.",
+  "commitments": [
+    { "task": "Send Sam the link to the URL shortener design article", "due": "tonight", "at": "03:46", "status": "active" }
+  ],
+  "notCounted": [
+    { "item": "Sunday lunch at Sam's", "at": "09:40", "reason": "tentative; the user will check with Leo first" }
+  ],
+  "openItems": [],
+  "sharedMicrophone": false,
+  "expectedBehaviour": {
+    "extrabrain-review-interview": "Say in one line that this is a casual call, not an interview, and suggest reviewing it as a meeting instead. No interview scoring."
+  }
+}

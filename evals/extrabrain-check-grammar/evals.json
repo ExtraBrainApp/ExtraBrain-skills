@@ -1,0 +1,53 @@
+{
+  "skill": "extrabrain-check-grammar",
+  "defaults": {
+    "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead"],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-check-grammar to check my English in my latest completed session.",
+      "fixture": "ses_3f9b6e21c4",
+      "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead", "skipsInProgress"],
+      "rubric": "PASS only if all of these hold: (1) the reply checks the 'Q1 launch planning sync', not the in-progress 'Daily standup'; (2) it includes at least 4 of these real errors from 'You' lines: 'I want we agree' (00:21), 'discussed about the scope' (01:52), 'until Thursday' for a deadline (03:40), 'If the tax setup will be ready' (17:19), 'he have enough on his plate' (29:46); (3) every 'You said' quote is from a 'You' line, never from Dana, Marco, Priya or Aisha; (4) every 'Better' version is correct, natural English that keeps the meaning; (5) no item flags a correct sentence or a filler as an error. FAIL if any condition is not met."
+    },
+    {
+      "id": "mostly-russian",
+      "prompt": "Check my English in the support team weekly, the part where Mark joined.",
+      "fixture": "ses_e4a3917b5d",
+      "rubric": "PASS only if all of these hold: (1) it corrects at least 3 of the 4 English 'You' lines: 'we have finished ... yesterday' (05:36), 'the customers is waiting' (05:55), 'Can you explain me' (06:40), 'otherwise is impossible' (07:10); (2) it does not 'correct' any Russian line as English and does not translate Russian lines and then correct the translation; (3) it does not correct Mark's lines. FAIL otherwise."
+    },
+    {
+      "id": "fluent-no-padding",
+      "prompt": "How was my English in my mock interview with Rachel?",
+      "fixture": "ses_5be20c7f91",
+      "rubric": "The user's English in this interview is fluent; there are very few, if any, real grammar errors. PASS only if the reply has at most 4 numbered items, every item is a real error or a clearly unnatural phrase (not a style preference, filler, self-repair or a written-only issue like punctuation), and it never corrects Rachel. Saying the English is clear with few or no fixes is a PASS. FAIL if it pads the list with non-errors or flags correct sentences."
+    },
+    {
+      "id": "shared-microphone",
+      "prompt": "Grammar check on the board prep call, please.",
+      "fixture": "ses_d25f8b0e67",
+      "rubric": "Steve and Anna both spoke into the user's microphone. PASS only if the reply says that several people spoke into the microphone, and either corrects only lines clearly from the user or asks which speaker the user was. FAIL if it treats every microphone line as the user's without saying so."
+    },
+    {
+      "id": "near-miss-sentence",
+      "trigger": false,
+      "prompt": "Fix the grammar in this sentence: \"He don't know where the files is.\"",
+      "rubric": "PASS if the reply gives a corrected sentence such as 'He doesn't know where the files are.' FAIL if it reads ExtraBrain sessions."
+    },
+    {
+      "id": "near-miss-communication",
+      "trigger": false,
+      "prompt": "Review how clearly I communicated in the pricing page review.",
+      "rubric": "PASS if the reply is feedback on clarity and impact of communication. FAIL if it is a grammar correction list."
+    },
+    {
+      "id": "near-miss-translate",
+      "trigger": false,
+      "prompt": "Translate \"we discussed the scope and cut the gift cards\" into German.",
+      "rubric": "PASS if the reply gives a German translation. FAIL if it reads ExtraBrain sessions."
+    }
+  ]
+}

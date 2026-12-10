@@ -1,0 +1,18 @@
+{
+  "session": "ses_06f2b8d9e1",
+  "kind": "session with no start time",
+  "notes": "The API returns startedAt null and transcript rows without startTimeMs, so times come from createdAt. read-session.mjs from PR 13 counts from the earliest record, so the first line is at 00:00. Older versions printed garbage times and a 1970 date.",
+  "commitments": [
+    { "task": "Book the venue for the offsite", "due": "Friday", "at": "00:40", "status": "active" },
+    { "task": "Send the agenda draft", "due": "next Monday", "at": "01:10", "status": "active" }
+  ],
+  "notCounted": [
+    { "item": "Organise a team dinner on the first evening", "at": "02:30", "reason": "tentative ('Maybe I could ... if the budget allows')" },
+    { "item": "Ask Paul in finance about the budget", "at": "01:48", "reason": "Kim's task" }
+  ],
+  "openItems": [
+    { "item": "Offsite budget approval from finance", "at": "01:35", "owner": "finance (Kim asks Paul)" },
+    { "item": "Who books travel for remote people", "at": "03:26", "owner": "no owner (maybe HR)" }
+  ],
+  "sharedMicrophone": false
+}

@@ -1,0 +1,47 @@
+{
+  "id": "ses_a71e5c9d03",
+  "summaryTitle": "Pricing page review",
+  "summaryDescription": "Review of the new pricing page: annual discount, free tier limits, EUR prices, comparison table and copy sign-off.",
+  "startedAt": 1796648400,
+  "endedAt": 1796649960,
+  "status": "completed",
+  "transcript": [
+    ["00:05", "Jonas", "Thanks for joining. I shared the new pricing page draft, let's go top to bottom."],
+    ["00:20", "You", "The hero looks good. My main worry is that we still have open questions on the plans themselves."],
+    ["01:45", "Mei", "The layout is final from the design side, we just need the numbers."],
+    ["03:10", "You", "First question: do annual plans get a discount, and if yes, how much? The draft says 'save' but no number."],
+    ["03:24", "Jonas", "I think finance wanted 15 or 20 percent, I'm not sure which. I'll ask them in the finance channel now."],
+    ["05:00", "Mei", "Okay, I'll leave a placeholder for the discount badge."],
+    ["06:40", "You", "Next, the free tier. Do we keep the three project limit, or move to five?"],
+    ["07:05", "Mei", "Support says most complaints are about the three project limit."],
+    ["07:30", "Jonas", "But five might cannibalize the starter plan. Let me think about it, I don't want to decide this today."],
+    ["08:20", "You", "Fine, but we need it before the copy freeze, otherwise the page says the wrong thing."],
+    ["08:31", "Jonas", "Understood."],
+    ["10:15", "Mei", "What about Europe? A lot of our traffic is from Germany and France."],
+    ["10:40", "You", "Do we show prices in euros for EU visitors, or only dollars?"],
+    ["11:02", "Jonas", "I'd love euros, but I have no idea if our billing setup can charge in euros."],
+    ["12:40", "You", "So we need to check with billing whether Stripe is configured for EUR. I don't know who owns that now that Raj left."],
+    ["12:55", "Jonas", "Yeah, no idea either."],
+    ["15:00", "You", "I'll update the feature comparison table to match the new plan names by Friday."],
+    ["15:12", "Mei", "Great, send it to me when it's done and I'll put it in the design."],
+    ["17:30", "Mei", "The FAQ section still has the old refund policy."],
+    ["17:45", "You", "Let's just copy the refund wording from the terms page, it was updated last month."],
+    ["17:52", "Mei", "Okay, I'll do that."],
+    ["18:40", "Jonas", "Finance just answered in the channel: annual plans get 20 percent off, and the badge should say 'Save 20%'."],
+    ["18:55", "You", "Perfect, that closes the discount question. Mei, can you put 20 percent in the badge?"],
+    ["19:02", "Mei", "Done."],
+    ["22:30", "You", "Last thing: who signs off on the final copy before it goes live? Marketing or product?"],
+    ["22:44", "Jonas", "Hmm. Let's figure out the approver later, I need to check with Clara."],
+    ["25:40", "Jonas", "Okay, thanks both, good progress."]
+  ],
+  "questions": [
+    ["03:10", "Do annual plans get a discount, and if yes, how much?"],
+    ["06:40", "Do we keep the three project limit, or move to five?"],
+    ["10:40", "Do we show prices in euros for EU visitors, or only dollars?"],
+    ["22:30", "Who signs off on the final copy before it goes live?"]
+  ],
+  "facts": [
+    ["Annual plans get 20 percent off; the badge says 'Save 20%'."],
+    ["The pricing page layout is final from the design side."]
+  ]
+}

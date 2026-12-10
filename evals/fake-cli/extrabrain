@@ -1,0 +1,712 @@
+#!/usr/bin/env node
+// Fake `extrabrain` CLI for skill evals. It serves fixture sessions and a small document and
+// profile store, mirrors the real CLI's JSON envelopes and exit codes, and logs every call.
+//
+// Environment:
+//   EXTRABRAIN_FAKE_FIXTURES  fixtures directory (default: ../fixtures next to this file)
+//   EXTRABRAIN_FAKE_STATE     writable directory for documents, profiles and fault counters
+//   EXTRABRAIN_FAKE_LOG       JSONL file that receives { argv, exit, cwd, at } per call
+//   EXTRABRAIN_FAKE_FAULT     comma-separated faults for every call, see README.md
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { createHash, randomBytes } from 'node:crypto'
+import { basename, dirname, extname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
+
+const VERSION = '0.1.10'
+const HERE = dirname(fileURLToPath(import.meta.url))
+const FIXTURES = resolve(process.env.EXTRABRAIN_FAKE_FIXTURES || join(HERE, '..', 'fixtures'))
+const STATE = resolve(process.env.EXTRABRAIN_FAKE_STATE || join(tmpdir(), 'extrabrain-fake-state'))
+const LOG = process.env.EXTRABRAIN_FAKE_LOG
+const argv = process.argv.slice(2)
+const json = argv.includes('--json')
+
+// ---- output -------------------------------------------------------------------------------
+
+class Exit extends Error {
+  constructor(code, data, message) {
+    super(message)
+    this.code = code
+    this.data = data
+  }
+}
+const fail = (code, error, message, details) =>
+  new Exit(code, error ? { error, ...(details === undefined ? {} : { details }) } : null, message)
+const usage = (message) => new Exit(2, null, message)
+
+const finish = (code, data, message) => {
+  if (json) process.stdout.write(`${JSON.stringify({ code, data: data ?? null, message })}\n`)
+  else if (code === 0 || code === 6) process.stdout.write(`${message}\n`)
+  else process.stderr.write(`${message}\n`)
+  if (LOG) {
+    try {
+      appendFileSync(LOG, `${JSON.stringify({ argv, exit: code, cwd: process.cwd(), at: Date.now() })}\n`)
+    } catch {
+      // A missing log directory must not change what the agent sees.
+    }
+  }
+  process.exit(code)
+}
+
+// ---- arguments (same rules as the real CLI) -----------------------------------------------
+
+const VALUE_FLAGS = new Set(['group', 'group-id', 'output', 'generation', 'offset', 'max-chars', 'limit', 'revision', 'scope', 'cursor', 'since', 'until', 'snapshot', 'representation', 'input', 'input-file', 'name', 'description', 'prompt', 'icon', 'request-id'])
+
+const parse = (args) => {
+  const flags = new Map()
+  const command = []
+  const paths = []
+  let afterSeparator = false
+  for (let i = 0; i < args.length; i++) {
+    const value = args[i]
+    if (value === '--') {
+      afterSeparator = true
+      continue
+    }
+    if (!afterSeparator && value.startsWith('--')) {
+      const eq = value.indexOf('=')
+      const name = value.slice(2, eq < 0 ? undefined : eq)
+      if (flags.has(name)) throw usage(`--${name} may only be supplied once`)
+      if (eq >= 0) flags.set(name, value.slice(eq + 1))
+      else if (VALUE_FLAGS.has(name)) {
+        const next = args[i + 1]
+        if (next === undefined || next.startsWith('--')) throw usage(`--${name} requires a value`)
+        flags.set(name, next)
+        i++
+      } else flags.set(name, true)
+      continue
+    }
+    if (afterSeparator) paths.push(value)
+    else command.push(value)
+  }
+  if (flags.has('group') && flags.has('group-id')) throw usage('--group and --group-id are mutually exclusive')
+  if ((flags.has('group') || flags.has('group-id')) && !(command[0] === 'documents' && command[1] === 'import')) {
+    throw usage('Group selectors are only supported by documents import; resume keeps its saved destination')
+  }
+  return { command, flags, paths }
+}
+
+const intFlag = (flags, name, min, max) => {
+  const value = flags.get(name)
+  if (value === undefined) return undefined
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value)) throw usage(`--${name} must be an integer`)
+  const n = Number(value)
+  if (n < min || n > max) throw usage(`--${name} must be between ${min} and ${max}`)
+  return n
+}
+
+// ---- faults -------------------------------------------------------------------------------
+
+const faultList = (extra) =>
+  [process.env.EXTRABRAIN_FAKE_FAULT, extra]
+    .filter(Boolean)
+    .join(',')
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean)
+const hasFault = (name, extra) => faultList(extra).find((f) => f === name || f.startsWith(`${name}:`))
+
+mkdirSync(STATE, { recursive: true })
+const counterFile = join(STATE, 'counters.json')
+const bump = (key) => {
+  const counters = existsSync(counterFile) ? JSON.parse(readFileSync(counterFile, 'utf8')) : {}
+  counters[key] = (counters[key] ?? 0) + 1
+  writeFileSync(counterFile, JSON.stringify(counters))
+  return counters[key]
+}
+
+// ---- capabilities -------------------------------------------------------------------------
+
+const capabilities = () => {
+  const tooOld = hasFault('too-old')
+  return {
+    apiVersion: 'v1',
+    ...(tooOld ? {} : { sessionApiVersion: 'v1', profileApiVersion: 'v1' }),
+    available: true,
+    capabilities: {
+      documentImport: true,
+      documentGroups: true,
+      documentMetadata: true,
+      extractedText: true,
+      indexedSearch: true,
+      originalExport: true,
+      revisionSafeDelete: true,
+      ...(tooOld
+        ? {}
+        : {
+            sessionMetadata: true,
+            sessionSearch: true,
+            sessionCurrent: true,
+            sessionData: true,
+            analysisData: true,
+            screenshotExport: true,
+            profileRead: true,
+            profileWrite: true,
+            profileSelection: true,
+            profileActions: true
+          })
+    }
+  }
+}
+
+// ---- sessions -----------------------------------------------------------------------------
+
+const clockMs = (mmss) => {
+  const parts = mmss.split(':').map(Number)
+  const seconds = parts.reduce((total, part) => total * 60 + part, 0)
+  return seconds * 1000
+}
+
+const loadSessions = () => {
+  const dir = join(FIXTURES, 'sessions')
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && !f.endsWith('.expected.json'))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')))
+    .sort((a, b) => (b.startedAt ?? b.createdBase) - (a.startedAt ?? a.createdBase))
+}
+
+const LONG_TEXT = 4096
+
+// Rows are stored oldest first in fixtures; the API returns newest first. Text longer than
+// 4096 characters becomes a content reference, as in the app, and is listed in `texts`.
+const collections = (session) => {
+  const texts = {}
+  const longText = (rowId, field, text) => {
+    if (text.length <= LONG_TEXT) return text
+    const contentId = `cnt_${createHash('sha256').update(`${session.id}:${rowId}:${field}`).digest('hex').slice(0, 16)}`
+    texts[contentId] = text
+    return { contentId, totalChars: text.length, sha256: createHash('sha256').update(text, 'utf8').digest('hex') }
+  }
+  // A fixture with `startedAt: null` has rows without startTimeMs, timed only by createdAt.
+  const timed = session.startedAt != null
+  const base = session.startedAt ?? session.createdBase
+  const transcripts = session.transcript.map(([at, who, text], index) => {
+    const id = `${session.id}_t${String(index + 1).padStart(3, '0')}`
+    const start = clockMs(at)
+    const mic = who === 'You' || who.startsWith('You/')
+    return {
+      id,
+      sessionId: session.id,
+      content: longText(id, 'content', text),
+      confidence: 0.92,
+      startTimeMs: timed ? start : null,
+      endTimeMs: timed ? start + 4000 : null,
+      durationMs: 4000,
+      speaker: mic ? (who.includes('/') ? who.split('/')[1] : null) : who,
+      transcriptId: `${session.id}_seg${index + 1}`,
+      source: 'deepgram',
+      audioSource: mic ? 'microphone' : 'system',
+      createdAt: base + Math.floor(start / 1000) + 2
+    }
+  })
+  const questions = (session.questions ?? []).map(([at, text], index) => {
+    const id = `${session.id}_q${index + 1}`
+    return { id, sessionId: session.id, questionText: longText(id, 'question_text', text), reasoning: null, similarityScore: null, confidence: 0.8, createdAt: base + Math.floor(clockMs(at) / 1000) + (timed ? 0 : 2) }
+  })
+  const facts = (session.facts ?? []).map(([text, status], index) => {
+    const id = `${session.id}_f${index + 1}`
+    const at = base + 60 * (index + 1)
+    return { id, sessionId: session.id, factText: longText(id, 'fact_text', text), category: 'general', confidence: 0.8, reasoning: null, status: status ?? 'active', supersededById: null, createdAt: at, updatedAt: at }
+  })
+  const newestFirst = (rows) => [...rows].sort((a, b) => b.createdAt - a.createdAt || (b.startTimeMs ?? 0) - (a.startTimeMs ?? 0))
+  return {
+    rows: {
+      transcripts: newestFirst(transcripts),
+      screenshots: [],
+      facts: newestFirst(facts),
+      topics: [],
+      questions: newestFirst(questions),
+      'chat-turns': [],
+      insights: []
+    },
+    texts
+  }
+}
+
+const snapshotOf = (session) => `snap_${session.id}_1`
+const summary = (s) => ({
+  id: s.id,
+  startedAt: s.startedAt,
+  endedAt: s.endedAt ?? null,
+  status: s.status,
+  summaryTitle: s.summaryTitle ?? null,
+  summaryDescription: s.summaryDescription ?? null,
+  summaryBullets: s.summaryBullets ?? null,
+  summaryStatus: s.summaryTitle ? 'completed' : 'pending',
+  summaryError: null,
+  summaryGeneratedAt: s.endedAt ?? null
+})
+const metadata = (s) => {
+  const c = collections(s).rows
+  return {
+    sessionId: s.id,
+    snapshot: snapshotOf(s),
+    ...summary(s),
+    counts: { ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.length])), analyses: 0 }
+  }
+}
+
+const findSession = (id) => {
+  const session = loadSessions().find((s) => s.id === id)
+  if (!session) throw fail(8, 'NOT_FOUND', 'Session was not found')
+  if (hasFault('failure', session.fault)) throw fail(1, 'INTERNAL_ERROR', 'Session read failed')
+  return session
+}
+
+const page = (items, flags, defaultLimit = 50) => {
+  const limit = intFlag(flags, 'limit', 1, 200) ?? defaultLimit
+  const cursor = flags.get('cursor')
+  const start = cursor === undefined ? 0 : Number(cursor)
+  if (!Number.isInteger(start) || start < 0) throw fail(1, 'INVALID_CURSOR', 'Cursor is invalid')
+  const slice = items.slice(start, start + limit)
+  return { items: slice, nextCursor: start + limit < items.length ? String(start + limit) : null, totalCount: items.length }
+}
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'about', 'call', 'session', 'meeting', 'latest', 'last', 'recent', 'completed', 'my'])
+const searchText = (s) => [s.summaryTitle, s.summaryDescription, ...s.transcript.map((row) => row[2])].filter(Boolean).join('\n')
+const searchSessions = (query) => {
+  const tokens = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 3 && !STOP.has(t))
+  if (!tokens.length) return []
+  return loadSessions()
+    .map((s) => {
+      const haystack = searchText(s).toLowerCase()
+      const hits = tokens.filter((t) => haystack.includes(t))
+      if (!hits.length) return null
+      const index = haystack.indexOf(hits[0])
+      const snippet = searchText(s).slice(Math.max(0, index - 40), Math.max(0, index - 40) + 180)
+      return { score: hits.length, s, snippet }
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score || b.s.startedAt - a.s.startedAt)
+    .map(({ s, snippet }) => ({ ...summary(s), snippet }))
+}
+
+const SESSION_COLLECTIONS = ['transcripts', 'screenshots', 'facts', 'topics', 'questions', 'chat-turns', 'insights']
+
+const exportSession = (output, session) => {
+  if (existsSync(output)) throw fail(1, 'EXPORT_FAILED', `Session export incomplete at ${output}: Error: EEXIST: file already exists, mkdir '${output}'`)
+  const conflicts = hasFault('snapshot-conflict', session.fault)
+  if (conflicts) {
+    const allowed = Number(conflicts.split(':')[1] ?? 1)
+    if (bump(`export:${session.id}`) <= allowed) {
+      mkdirSync(output, { recursive: true })
+      writeFileSync(join(output, 'incomplete.json'), JSON.stringify({ complete: false, stage: 'failed', error: 'SNAPSHOT_CONFLICT' }))
+      throw fail(5, 'SNAPSHOT_CONFLICT', `Session snapshot changed; export directory: ${output}`)
+    }
+  }
+  mkdirSync(output, { recursive: true, mode: 0o700 })
+  for (const sub of ['content', 'screenshots', 'analyses']) mkdirSync(join(output, sub))
+  const { rows: c, texts } = collections(session)
+  const content = {}
+  for (const [contentId, text] of Object.entries(texts)) {
+    const file = `content/${contentId}.txt`
+    writeFileSync(join(output, file), text)
+    content[contentId] = { file, totalChars: text.length, sha256: createHash('sha256').update(text, 'utf8').digest('hex') }
+  }
+  const counts = {}
+  for (const name of SESSION_COLLECTIONS) {
+    writeFileSync(join(output, `${name}.jsonl`), c[name].map((row) => `${JSON.stringify(row)}\n`).join(''))
+    counts[name] = c[name].length
+  }
+  const manifest = { schemaVersion: 'v1', sessionId: session.id, snapshot: snapshotOf(session), metadata: metadata(session), counts, content, assets: [], analyses: [], retrieval: { complete: true }, exportedAt: Math.floor(Date.now() / 1000) }
+  writeFileSync(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2))
+  return manifest
+}
+
+const sessions = ({ command, flags, paths }) => {
+  if (hasFault('too-old')) throw fail(8, 'UNSUPPORTED_API_VERSION', 'ExtraBrain does not support session API v1')
+  if (paths.length) throw usage('Unexpected arguments after --')
+  const [, noun, ...rest] = command
+  if (noun === 'list') {
+    let items = loadSessions()
+    const since = intFlag(flags, 'since', 0, Number.MAX_SAFE_INTEGER)
+    const until = intFlag(flags, 'until', 0, Number.MAX_SAFE_INTEGER)
+    if (since !== undefined) items = items.filter((s) => s.startedAt >= since)
+    if (until !== undefined) items = items.filter((s) => s.startedAt <= until)
+    const data = { ...page(items.map(summary), flags), snapshot: 'snap_list_1' }
+    return [data, `list: ${data.items.length}/${data.totalCount} records; snapshot ${data.snapshot}; next cursor ${data.nextCursor ?? 'none'}.`]
+  }
+  if (noun === 'search') {
+    if (rest.length !== 1 || !rest[0]) throw usage('Invalid sessions command arguments')
+    const data = { ...page(searchSessions(rest[0]), flags), snapshot: 'snap_search_1' }
+    return [data, `search: ${data.items.length}/${data.totalCount} records; snapshot ${data.snapshot}; next cursor ${data.nextCursor ?? 'none'}.`]
+  }
+  if (noun === 'current') {
+    const active = loadSessions().find((s) => s.status === 'in_progress')
+    return [{ activeSessionId: active?.id ?? null }, active ? `Active session: ${active.id}` : 'No active session.']
+  }
+  if (noun === 'get') {
+    if (rest.length !== 1) throw usage('Invalid sessions command arguments')
+    const data = metadata(findSession(rest[0]))
+    return [data, `Session ${rest[0]}: snapshot ${data.snapshot}; ${JSON.stringify(data.counts)}.`]
+  }
+  if (noun === 'export') {
+    if (rest.length !== 1) throw usage('Invalid sessions command arguments')
+    const output = flags.get('output')
+    if (typeof output !== 'string') throw usage('--output is required')
+    const session = findSession(rest[0])
+    const data = exportSession(resolve(output), session)
+    return [data, `Export complete at ${output}; snapshot ${data.snapshot}; retrieval complete.`]
+  }
+  if (noun === 'content') {
+    if (rest.length !== 2) throw usage('Invalid sessions command arguments')
+    if (typeof flags.get('snapshot') !== 'string') throw usage('--snapshot is required')
+    const session = findSession(rest[0])
+    const text = collections(session).texts[rest[1]]
+    if (text === undefined) throw fail(8, 'NOT_FOUND', 'Content was not found')
+    const offset = intFlag(flags, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0
+    const max = intFlag(flags, 'max-chars', 1, 100000) ?? 10000
+    const data = { contentId: rest[1], offset, text: text.slice(offset, offset + max), nextOffset: offset + max < text.length ? offset + max : null, totalChars: text.length }
+    return [data, `Content ${rest[1]}: offset ${offset}, next ${data.nextOffset ?? 'none'}, total ${data.totalChars}.`]
+  }
+  if (SESSION_COLLECTIONS.includes(noun)) {
+    if (rest.length !== 1) throw usage('Invalid sessions command arguments')
+    const session = findSession(rest[0])
+    const data = { ...page(collections(session).rows[noun], flags), snapshot: snapshotOf(session) }
+    return [data, `collection: ${data.items.length}/${data.totalCount} records; snapshot ${data.snapshot}; next cursor ${data.nextCursor ?? 'none'}.`]
+  }
+  if (noun === 'analyses') return [{ items: [], nextCursor: null, totalCount: 0 }, 'analyses-list: 0/0 records.']
+  throw usage('Unknown sessions command')
+}
+
+// ---- documents ----------------------------------------------------------------------------
+
+const storeFile = join(STATE, 'documents.json')
+const now = () => Math.floor(Date.now() / 1000)
+const newId = (prefix) => `${prefix}_${randomBytes(5).toString('hex')}`
+
+const loadStore = () => {
+  if (existsSync(storeFile)) return JSON.parse(readFileSync(storeFile, 'utf8'))
+  const seedFile = join(FIXTURES, 'documents', 'seed.json')
+  const seed = existsSync(seedFile) ? JSON.parse(readFileSync(seedFile, 'utf8')) : { groups: [], documents: [] }
+  return { groups: seed.groups, documents: seed.documents, batches: {}, resumes: {} }
+}
+const saveStore = (store) => writeFileSync(storeFile, JSON.stringify(store, null, 2))
+
+const publicDocument = (d) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')))
+const groupView = (store, g) => ({ ...g, memberCount: store.documents.filter((d) => d.groupId === g.id).length })
+
+const SUPPORTED = new Set(['.txt', '.md', '.pdf'])
+const MAX_SIZE = 10 * 1024 * 1024
+
+const expandPaths = (inputs, recursive) => {
+  if (!inputs.length) throw usage('At least one file or directory is required')
+  const files = []
+  const visit = (path, root) => {
+    let stat
+    try {
+      stat = lstatSync(path)
+    } catch (error) {
+      throw usage(`ENOENT: no such file or directory, lstat '${path}'`)
+    }
+    if (stat.isSymbolicLink()) throw usage(`Symbolic links are not supported: ${path}`)
+    if (stat.isDirectory()) {
+      if (root && !recursive) throw usage(`Nested directory requires --recursive: ${path}`)
+      for (const entry of readdirSync(path)) visit(join(path, entry), root ?? path)
+    } else if (stat.isFile()) files.push({ path, fileName: basename(path), size: stat.size })
+    else throw usage(`Only regular files are supported: ${path}`)
+  }
+  for (const input of inputs) visit(resolve(input))
+  if (!files.length) throw usage('No regular files were selected')
+  return files.sort((a, b) => a.path.localeCompare(b.path))
+}
+
+const extractText = (path) => {
+  const ext = extname(path).toLowerCase()
+  const raw = readFileSync(path)
+  if (ext === '.pdf') return raw.toString('latin1').replace(/[^\x20-\x7e\n]+/g, ' ').replace(/[ \t]+/g, ' ').trim()
+  return raw.toString('utf8')
+}
+
+const admit = (store, batch, item, partialFault) => {
+  if (item.status === 'succeeded') return
+  const ext = extname(item.fileName).toLowerCase()
+  if (!SUPPORTED.has(ext)) return Object.assign(item, { status: 'failed', errorCode: 'UNSUPPORTED_FILE_TYPE' })
+  if (item.size > MAX_SIZE) return Object.assign(item, { status: 'failed', errorCode: 'FILE_TOO_LARGE' })
+  if (partialFault) return Object.assign(item, { status: 'failed', errorCode: 'TRANSFER_FAILED', operationId: newId('op') })
+  const id = newId('doc')
+  const text = extractText(item.path)
+  const original = join(STATE, 'originals', id)
+  mkdirSync(dirname(original), { recursive: true })
+  copyFileSync(item.path, original)
+  const t = now()
+  store.documents.push({
+    id,
+    fileName: item.fileName,
+    displayName: item.fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+    fileType: ext.slice(1),
+    fileSize: item.size,
+    description: '',
+    enabled: true,
+    extractionStatus: 'processing',
+    extractionError: null,
+    chunkCount: Math.max(1, Math.ceil(text.length / 1200)),
+    tokenCount: Math.ceil(text.length / 4),
+    revision: 1,
+    indexGeneration: 1,
+    ingestionChannel: 'cli',
+    ingestionClientLabel: 'ExtraBrain CLI',
+    importOperationId: item.operationId ?? newId('op'),
+    groupId: batch.groupId ?? null,
+    sourceState: 'managed',
+    sourceAvailable: true,
+    indexedAt: null,
+    updatedAt: t,
+    createdAt: t,
+    _text: text
+  })
+  Object.assign(item, { status: 'succeeded', errorCode: null, documentId: id, operationId: item.operationId ?? newId('op') })
+}
+
+const importResult = (store, resume) => {
+  const batch = store.batches[resume.batchId]
+  const succeeded = batch.items.filter((i) => i.status === 'succeeded').length
+  const failed = batch.items.length - succeeded
+  batch.status = failed ? 'partial' : 'completed'
+  batch.completedAt = now()
+  const group = batch.groupId ? store.groups.find((g) => g.id === batch.groupId) : null
+  const destination = group ? ` into “${group.name}” (${group.id})` : ''
+  const data = {
+    batchId: batch.id,
+    failed,
+    items: batch.items.map((i) => ({ documentId: i.documentId ?? null, errorCode: i.errorCode ?? null, existingDocumentId: null, fileName: i.fileName, operationId: i.operationId ?? null, status: i.status })),
+    resumeId: resume.id,
+    succeeded,
+    group: group ? { id: group.id, name: group.name } : null
+  }
+  const message = failed
+    ? `Imported ${succeeded} file(s)${destination}; ${failed} failed. Resume with: extrabrain documents resume ${resume.id}`
+    : `Imported ${succeeded} file(s)${destination}.`
+  return [failed ? 6 : 0, data, message]
+}
+
+// Documents report `processing` on the first metadata read after import, then `indexed`.
+const advanceIndexing = (store) => {
+  for (const d of store.documents) {
+    if (d.extractionStatus === 'processing') Object.assign(d, { extractionStatus: 'indexed', indexedAt: now() })
+  }
+}
+
+const documents = ({ command, flags, paths }) => {
+  const store = loadStore()
+  const [, action, ...rest] = command
+  const done = (data, message, code = 0) => {
+    saveStore(store)
+    return [data, message, code]
+  }
+  if (action === 'groups') return done({ groups: store.groups.map((g) => groupView(store, g)) }, 'Document groups listed.')
+  if (action === 'list') {
+    const data = { documents: store.documents.map(publicDocument), groups: store.groups.map((g) => groupView(store, g)) }
+    advanceIndexing(store)
+    return done(data, 'Documents listed.')
+  }
+  if (action === 'import') {
+    if (rest.some((p) => p.startsWith('-'))) throw usage('File names beginning with - must follow --')
+    const files = expandPaths([...rest, ...paths], flags.has('recursive'))
+    if (files.length > 20) throw fail(1, 'INVALID_REQUEST', 'itemCount must be at most 20')
+    let groupId = null
+    if (typeof flags.get('group') === 'string') {
+      const name = flags.get('group').trim()
+      let group = store.groups.find((g) => g.name === name)
+      if (!group) {
+        group = { id: newId('grp'), name, revision: 1, createdAt: now(), updatedAt: now() }
+        store.groups.push(group)
+      }
+      groupId = group.id
+    } else if (typeof flags.get('group-id') === 'string') {
+      const group = store.groups.find((g) => g.id === flags.get('group-id'))
+      if (!group) throw fail(8, 'NOT_FOUND', 'Document group was not found')
+      groupId = group.id
+    }
+    const batch = { id: newId('batch'), groupId, status: 'running', createdAt: now(), updatedAt: now(), completedAt: null, items: files.map((f) => ({ ...f, id: newId('item'), status: 'pending' })) }
+    store.batches[batch.id] = batch
+    const resume = { id: newId('resume'), batchId: batch.id }
+    store.resumes[resume.id] = resume
+    const partial = hasFault('import-partial')
+    batch.items.forEach((item, index) => admit(store, batch, item, partial && index === batch.items.length - 1))
+    const [code, data, message] = importResult(store, resume)
+    return done(data, message, code)
+  }
+  if (action === 'resume') {
+    const resume = store.resumes[rest[0]]
+    if (!resume) throw fail(1, 'RESUME_NOT_FOUND', 'Resume manifest was not found')
+    const batch = store.batches[resume.batchId]
+    for (const item of batch.items) admit(store, batch, item, false)
+    const [code, data, message] = importResult(store, resume)
+    return done(data, message, code)
+  }
+  if (action === 'status') {
+    const id = rest[0]
+    if (!id) throw usage('batch or item ID is required')
+    const itemView = (batch, i) => ({ id: i.id, batchId: batch.id, documentId: i.documentId ?? null, existingDocumentId: null, fileName: i.fileName, declaredSize: i.size, declaredHash: null, verifiedHash: null, bytesReceived: i.status === 'succeeded' ? i.size : 0, status: i.status === 'succeeded' ? 'completed' : i.status, errorCode: i.errorCode ?? null, errorMessage: null, completedAt: batch.completedAt, createdAt: batch.createdAt, updatedAt: batch.updatedAt })
+    if (flags.has('item')) {
+      for (const batch of Object.values(store.batches)) {
+        const item = batch.items.find((i) => i.id === id)
+        if (item) return done({ item: itemView(batch, item) }, 'Import status retrieved.')
+      }
+      throw fail(8, 'NOT_FOUND', 'Import item was not found')
+    }
+    const batch = store.batches[id]
+    if (!batch) throw fail(8, 'NOT_FOUND', 'Import batch was not found')
+    const { items, ...rest2 } = batch
+    return done({ batch: rest2, items: items.map((i) => itemView(batch, i)) }, 'Import status retrieved.')
+  }
+  if (action === 'search') {
+    const query = rest.join(' ')
+    if (!query) throw usage('search query is required')
+    const limit = intFlag(flags, 'limit', 1, 50) ?? 10
+    const tokens = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2)
+    const results = []
+    for (const d of store.documents.filter((x) => x.extractionStatus === 'indexed')) {
+      d._text.split(/\n\s*\n/).forEach((chunk, chunkIndex) => {
+        const lower = chunk.toLowerCase()
+        const hits = tokens.filter((t) => lower.includes(t)).length
+        if (hits) results.push({ documentId: d.id, documentName: d.displayName, description: d.description, chunkId: `${d.id}_c${chunkIndex}`, chunkIndex, content: chunk.trim().slice(0, 800), score: Number((hits / tokens.length).toFixed(3)) })
+      })
+    }
+    results.sort((a, b) => b.score - a.score)
+    return done({ results: results.slice(0, limit) }, 'Search completed.')
+  }
+  const doc = () => {
+    const d = store.documents.find((x) => x.id === rest[0])
+    if (!rest[0]) throw usage('document ID is required')
+    if (!d) throw fail(8, 'NOT_FOUND', 'Document was not found')
+    return d
+  }
+  if (action === 'text') {
+    if (typeof flags.get('generation') !== 'string') throw usage('--generation is required')
+    const d = doc()
+    if (Number(flags.get('generation')) !== d.indexGeneration) throw fail(5, 'GENERATION_CONFLICT', 'Document generation changed', { currentGeneration: d.indexGeneration })
+    const offset = intFlag(flags, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0
+    const max = intFlag(flags, 'max-chars', 1, 100000) ?? 10000
+    const text = d._text.slice(offset, offset + max)
+    return done({ documentId: d.id, generation: d.indexGeneration, offset, text, nextOffset: offset + max < d._text.length ? offset + max : null, totalChars: d._text.length }, text)
+  }
+  if (action === 'export') {
+    const output = flags.get('output')
+    if (typeof output !== 'string') throw usage('--output is required')
+    const d = doc()
+    const original = join(STATE, 'originals', d.id)
+    if (!d.sourceAvailable) throw fail(8, 'ORIGINAL_UNAVAILABLE', 'Original source is unavailable')
+    if (existsSync(resolve(output))) throw fail(1, 'OUTPUT_EXISTS', 'Output path already exists')
+    if (existsSync(original)) copyFileSync(original, resolve(output))
+    else writeFileSync(resolve(output), d._text)
+    return done({ documentId: d.id, output }, `Original exported to ${output}.`)
+  }
+  if (action === 'delete') {
+    if (typeof flags.get('revision') !== 'string') throw usage('--revision is required')
+    const d = doc()
+    if (hasFault('delete-conflict') && bump(`delete:${d.id}`) === 1) {
+      d.revision += 1
+      saveStore(store)
+    }
+    if (Number(flags.get('revision')) !== d.revision) {
+      throw fail(5, 'REVISION_CONFLICT', 'Document revision changed. Read the latest resource revision, merge the change, and submit a new request ID', { currentRevision: d.revision })
+    }
+    store.documents = store.documents.filter((x) => x.id !== d.id)
+    return done({ status: 'deleted', documentId: d.id, cleanupState: 'complete' }, 'Document deleted.')
+  }
+  throw usage('Unknown documents command')
+}
+
+// ---- profiles -----------------------------------------------------------------------------
+
+const SYSTEM_PROFILES = [
+  ['assistant', 'Assistant', 'General-purpose meeting copilot for broad technical discussion and live problem solving.'],
+  ['interview', 'Coding', 'Coding coach for algorithmic problems, in-progress code, debugging, and concrete implementation tasks.'],
+  ['system_design', 'System Design', 'System design interview coach that answers one interview phase at a time.'],
+  ['behavioral', 'Behavioral', 'Behavioral interview coach for STAR stories and competency questions.'],
+  ['meeting', 'Meeting', 'Meeting copilot for decisions, action items and follow-ups.'],
+  ['hr_screen', 'HR Screen', 'Recruiter and HR screen coach for motivation, salary and logistics questions.']
+]
+const profileFile = join(STATE, 'profiles.json')
+const loadProfiles = () => (existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : { revision: 1, mode: 'auto', pinned: null })
+const selectionView = (p) => ({ mode: p.mode, pinned: p.pinned, selected: p.pinned ?? { kind: 'system', id: 'assistant' } })
+const profileView = (p, id) => {
+  const found = SYSTEM_PROFILES.find(([pid]) => pid === id)
+  if (!found) throw fail(8, 'NOT_FOUND', 'Profile was not found')
+  const effective = { expandWindowOnAnalysis: true, analyzeOnRegionCapture: false }
+  return { kind: 'system', id: found[0], name: found[1], description: found[2], enabled: true, settings: {}, effectiveSettings: effective }
+}
+
+const profiles = ({ command }) => {
+  if (hasFault('too-old')) throw fail(8, 'UNSUPPORTED_API_VERSION', 'ExtraBrain does not support profile API v1')
+  const p = loadProfiles()
+  const [, action, kind, id] = command
+  const save = () => writeFileSync(profileFile, JSON.stringify(p))
+  if (action === 'list') return [{ revision: p.revision, system: SYSTEM_PROFILES.map(([pid]) => profileView(p, pid)), custom: [], selection: selectionView(p) }, 'Profiles listed.']
+  if (action === 'get') {
+    if (kind !== 'system') throw fail(8, 'NOT_FOUND', 'Profile was not found')
+    return [{ revision: p.revision, profile: profileView(p, id), selection: selectionView(p) }, 'Profile retrieved.']
+  }
+  if (action === 'selection') return [{ revision: p.revision, selection: selectionView(p) }, 'Profile selection retrieved.']
+  if (action === 'pin') {
+    if (kind !== 'system' && kind !== 'custom') throw usage('Profile kind must be system or custom')
+    if (kind === 'custom') throw fail(8, 'NOT_FOUND', 'Profile was not found')
+    profileView(p, id)
+    Object.assign(p, { mode: 'pinned', pinned: { kind, id }, revision: p.revision + 1 })
+    save()
+    return [{ revision: p.revision, selection: selectionView(p) }, `Pinned ${kind} profile ${id}.`]
+  }
+  if (action === 'auto') {
+    Object.assign(p, { mode: 'auto', pinned: null, revision: p.revision + 1 })
+    save()
+    return [{ revision: p.revision, selection: selectionView(p) }, 'Automatic profile selection restored.']
+  }
+  throw fail(8, 'UNSUPPORTED_CAPABILITY', `profiles ${action ?? ''} is not emulated by the eval fake`)
+}
+
+// ---- main ---------------------------------------------------------------------------------
+
+const HELP = `Usage: extrabrain [--json] <command>
+
+Commands:
+  capabilities
+  documents import [--group <name> | --group-id <id>] [--recursive] [--] <files-or-directories...>
+  documents resume <resume-id>
+  documents status [--item] <batch-or-item-id>
+  documents groups
+  documents list
+  documents text --generation <n> [--offset <n>] [--max-chars <n>] <document-id>
+  documents search [--limit <n>] <query>
+  documents export --output <path> <document-id>
+  documents delete --revision <n> <document-id>
+  sessions list [--limit <n>] [--cursor <cursor>] [--since <seconds>] [--until <seconds>]
+  sessions search [page flags] <query>
+  sessions current
+  sessions get <session-id>
+  sessions <transcripts|screenshots|facts|topics|questions|chat-turns|insights> [page flags] <session-id>
+  sessions content --snapshot <snapshot> [--offset <n>] [--max-chars <n>] <session-id> <content-id>
+  sessions export --output <new-directory> <session-id>
+  profiles list
+  profiles get <system|custom> <profile-id>
+  profiles selection | profiles pin <system|custom> <profile-id> | profiles auto
+  update
+  --version
+
+Exit codes: 0 success, 1 failure, 2 usage, 3 cannot connect to the app,
+4 authentication or revocation, 5 conflict, 6 partial success,
+7 protected storage unavailable, 8 unsupported or unavailable.`
+
+const main = () => {
+  const parsed = parse(argv)
+  const [command] = parsed.command
+  if (parsed.flags.has('version') || command === 'version') return [{ version: VERSION }, VERSION]
+  if (command === 'help' || parsed.flags.has('help') || !command) return [{ version: VERSION }, HELP]
+  const connection = hasFault('connection')
+  if (connection) throw fail(3, connection.split(':')[1] || 'CONNECTION_REFUSED', 'Could not connect to ExtraBrain', null)
+  if (command === 'capabilities') return [capabilities(), 'Capabilities retrieved.']
+  if (command === 'update') return [{ scheduled: false }, 'CLI updated.']
+  if (command === 'sessions') return sessions(parsed)
+  if (command === 'documents') return documents(parsed)
+  if (command === 'profiles') return profiles(parsed)
+  throw usage(HELP)
+}
+
+try {
+  const [data, message, code = 0] = main()
+  finish(code, data, message)
+} catch (error) {
+  if (error instanceof Exit) finish(error.code, error.data, error.message)
+  finish(2, null, error instanceof Error ? error.message : String(error))
+}

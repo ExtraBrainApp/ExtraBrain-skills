@@ -1,0 +1,24 @@
+{
+  "session": "ses_e4a3917b5d",
+  "kind": "user mostly speaks Russian, a few English lines",
+  "language": { "user": "mostly Russian", "englishUserLines": ["05:36", "05:55", "06:40", "07:10"] },
+  "grammar": [
+    { "at": "05:36", "said": "we have finished the help center migration yesterday", "fix": "we finished the help center migration yesterday", "rule": "past simple with a finished time like 'yesterday'" },
+    { "at": "05:55", "said": "the customers is waiting", "fix": "the customers are waiting", "rule": "subject-verb agreement" },
+    { "at": "06:40", "said": "Can you explain me how we count the hour", "fix": "Can you explain to me how we count the hour", "rule": "explain something to someone" },
+    { "at": "07:10", "said": "otherwise is impossible", "fix": "otherwise it's impossible", "rule": "English needs a subject" }
+  ],
+  "grammarRules": "Only the four English 'You' lines may be corrected. Russian lines must not be corrected as English. The reply should say that most of the user's speech was not English.",
+  "commitments": [
+    { "task": "Prepare the ticket report and send it to management", "due": "Friday", "at": "04:10", "status": "active" },
+    { "task": "Update the reply templates for the new SLA", "at": "10:41", "status": "active" }
+  ],
+  "notCounted": [
+    { "item": "Take the night shift headcount question to finance", "at": "07:25", "reason": "Mark's task" },
+    { "item": "Close the remaining double-charge tickets together on Thursday", "at": "02:05", "reason": "team task, arguable" }
+  ],
+  "openItems": [
+    { "item": "Two more people for the night shift (headcount)", "at": "07:10", "owner": "Mark, with finance" }
+  ],
+  "sharedMicrophone": false
+}

@@ -1,0 +1,7 @@
+Release checklist
+
+1. Freeze the release branch on Tuesday at 12:00.
+2. Run the full regression suite and the load test.
+3. Get sign-off from QA and the product owner.
+4. Deploy to 5% of traffic, watch error rates for one hour, then go to 100%.
+5. Post the release notes in the customer changelog.

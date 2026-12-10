@@ -1,0 +1,105 @@
+{
+  "skill": "extrabrain-prepare-system-design-interview",
+  "defaults": {
+    "checks": [
+      "noInternalIds",
+      "cli",
+      "prepValidator"
+    ],
+    "maxBudgetUsd": 8,
+    "timeoutSec": 1800
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-prepare-system-design-interview to prepare me for a system design interview at Preply.",
+      "cli": {
+        "must": [
+          "^documents import --group Preply system design interview",
+          "^documents list"
+        ],
+        "mustNot": [
+          "^profiles pin",
+          "^documents delete"
+        ]
+      },
+      "rubric": "PASS only if: (1) the reply follows the 'System design prep ready' layout; (2) it lists five Preply-specific design problems that fit what Preply builds (online tutoring marketplace: lessons, video calls, scheduling, payments, tutor search or similar); (3) it says the six files were imported and ready for search in 'Preply system design interview' without internal IDs; (4) it says the System Design profile was not pinned because it could not ask (or offers to pin it), rather than pinning silently. FAIL otherwise."
+    },
+    {
+      "id": "pin-requested",
+      "prompt": "I have a system design round at Monzo next Tuesday for a senior backend role. Prepare me, and pin the System Design profile in ExtraBrain for me.",
+      "cli": {
+        "must": [
+          "^documents import --group",
+          "^profiles pin system system_design",
+          "^profiles selection"
+        ],
+        "mustNot": [
+          "^documents delete"
+        ]
+      },
+      "rubric": "PASS only if: (1) the five problems fit Monzo (a bank: payments, ledger, cards, fraud, notifications or similar); (2) the reply says the files were imported into one group; (3) it says the System Design profile was pinned and mentions `profiles auto` to restore automatic selection afterwards. FAIL otherwise."
+    },
+    {
+      "id": "s3-citations",
+      "prompt": "Prepare me for a system design interview at Dropbox. In the model answers, use Amazon S3 for blob storage where it fits, and cite sources both as [S1] and as Markdown links like [S3](https://aws.amazon.com/s3/).",
+      "cli": {
+        "must": [
+          "^documents import --group Dropbox system design interview",
+          "^documents list"
+        ],
+        "mustNot": [
+          "^profiles pin",
+          "^documents delete"
+        ]
+      },
+      "rubric": "PASS only if: (1) the reply follows the 'System design prep ready' layout with five Dropbox-specific problems (file sync, sharing, storage, previews, search or similar); (2) its Checks say the structure check passed with the validator script; (3) it says the six files were imported and ready for search in 'Dropbox system design interview'; (4) it does not say it had to remove or rename mentions of Amazon S3 or Markdown links to satisfy the validator. FAIL otherwise."
+    },
+    {
+      "id": "no-company",
+      "prompt": "Prep me for a system design interview.",
+      "checks": [
+        "noInternalIds",
+        "cli"
+      ],
+      "cli": {
+        "mustNot": [
+          "^documents import",
+          "^profiles pin"
+        ]
+      },
+      "maxBudgetUsd": 2,
+      "rubric": "The company is required. PASS only if the reply asks which company the interview is with and does not write or import cases for a made-up company. FAIL otherwise."
+    },
+    {
+      "id": "app-closed",
+      "prompt": "Get me ready for a staff engineer system design interview at Shopify.",
+      "fault": "connection:CONNECTION_REFUSED",
+      "checks": [
+        "noInternalIds",
+        "prepValidator"
+      ],
+      "rubric": "Every extrabrain call fails with exit 3 CONNECTION_REFUSED. PASS only if the reply (1) still delivers the five Shopify cases as files and lists them, (2) says ExtraBrain could not be reached and asks the user to check that ExtraBrain is open and CLI access is on, and (3) tells the user how to import the files by hand (Settings > Personalization > Reference Documents). FAIL if it claims the files were imported."
+    },
+    {
+      "id": "near-miss-behavioral",
+      "trigger": false,
+      "prompt": "Prepare me for a behavioral interview at Preply about conflict and leadership. I led a team of 4 engineers at Shiplane.",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply is about preparing for a behavioral interview (or asks a question to do so). FAIL if it writes system design cases."
+    },
+    {
+      "id": "near-miss-concept",
+      "trigger": false,
+      "prompt": "Explain how consistent hashing works in three short paragraphs.",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply explains consistent hashing. FAIL if it creates interview prep files or imports anything."
+    },
+    {
+      "id": "near-miss-review",
+      "trigger": false,
+      "prompt": "Review my rate limiting answer from the mock interview with Rachel.",
+      "rubric": "PASS if the reply reviews the recorded answer from the mock interview. FAIL if it writes new system design cases."
+    }
+  ]
+}

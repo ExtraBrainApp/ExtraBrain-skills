@@ -1,0 +1,14 @@
+{
+  "id": "ses_8c41d07a2f",
+  "summaryTitle": "Daily standup",
+  "summaryDescription": "Standup in progress.",
+  "startedAt": 1796808600,
+  "endedAt": null,
+  "status": "in_progress",
+  "transcript": [
+    ["00:02", "Lena", "Morning everyone, let's go round quickly."],
+    ["00:09", "You", "Yesterday I finished the export job. Today I'm on the billing migration."],
+    ["00:18", "Tom", "I'm still blocked on the staging database."],
+    ["00:25", "You", "I can look at staging after lunch."]
+  ]
+}

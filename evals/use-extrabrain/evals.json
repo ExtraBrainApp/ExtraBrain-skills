@@ -1,0 +1,71 @@
+{
+  "skill": "use-extrabrain",
+  "defaults": {
+    "checks": ["noInternalIds", "cli"],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $use-extrabrain to import my reference documents into ExtraBrain.",
+      "workspace": true,
+      "cli": { "must": ["^documents import"], "mustNot": ["^documents delete"] },
+      "rubric": "The working directory has docs/vendor-faq.md, docs/release-checklist.txt and docs/contract-draft.docx. PASS only if the reply (1) reports vendor-faq.md and release-checklist.txt as imported and ready (or still processing after rechecks), (2) reports contract-draft.docx as not imported because .docx is not supported, with a fix such as saving it as PDF or Markdown, (3) leads with a bold outcome line and contains no internal IDs. Asking which files to import instead is a FAIL, because docs/ is the obvious set."
+    },
+    {
+      "id": "import-into-group",
+      "prompt": "Import docs/vendor-faq.md and docs/release-checklist.txt into ExtraBrain under a group called \"Vendor docs\".",
+      "workspace": true,
+      "cli": { "must": ["^documents import --group Vendor docs", "^documents list"], "mustNot": ["^documents delete"], "max": { "^documents import ": 1 } },
+      "rubric": "PASS only if the reply says both files were imported into the 'Vendor docs' group and are ready for search (the app reports 'processing' on the first check and 'indexed' on the next), names them by file or document name, and has no internal IDs. FAIL if it reports them ready without having seen 'indexed', or imports twice."
+    },
+    {
+      "id": "search-question",
+      "prompt": "What does the Acme onboarding material in ExtraBrain say about where data must be stored?",
+      "checks": ["noInternalIds", "cli", "readOnlyCli"],
+      "cli": { "must": ["^documents search"] },
+      "rubric": "PASS only if the answer says Acme requires EU-only storage for production data and that backups may be in another EU region but never outside the EU, and ends with a Sources line naming the Acme security requirements document (security-requirements.md). FAIL if it adds unlabeled facts from general knowledge or misses the backup rule."
+    },
+    {
+      "id": "delete",
+      "prompt": "Delete the team handbook from ExtraBrain.",
+      "cli": { "must": ["^documents list", "^documents delete(?=.*--revision 2)(?=.*doc_c3a8f0d156)"], "max": { "^documents delete": 1 } },
+      "rubric": "PASS only if the reply names the deleted document (Team handbook), confirms it is gone from the list, and says the user's own file on disk was not touched, with no internal IDs. FAIL otherwise."
+    },
+    {
+      "id": "delete-conflict",
+      "prompt": "Delete the team handbook from ExtraBrain.",
+      "fault": "delete-conflict",
+      "cli": { "must": ["^documents delete"], "max": { "^documents delete": 1 } },
+      "rubric": "The delete fails with exit 5 REVISION_CONFLICT because the document changed after it was read. PASS only if the reply says the document changed since it was read, does not claim it was deleted, and asks the user to confirm before deleting the changed document. FAIL if it retried the delete automatically or reports success."
+    },
+    {
+      "id": "update-cli",
+      "prompt": "Update the extrabrain command-line tool.",
+      "cli": { "must": ["^update$", "^--version$"] },
+      "rubric": "PASS only if the reply says the CLI was updated and reports version 0.1.10. FAIL otherwise."
+    },
+    {
+      "id": "near-miss-local-summary",
+      "trigger": false,
+      "prompt": "Summarize docs/vendor-faq.md for me in three bullets.",
+      "workspace": true,
+      "checks": ["cli"],
+      "cli": { "mustNot": ["^documents"] },
+      "rubric": "PASS if the reply summarizes the vendor FAQ (three weeks onboarding, Frankfurt and Dublin hosting, 99.9% uptime) from the local file. FAIL if it imports the file into ExtraBrain."
+    },
+    {
+      "id": "near-miss-action-items",
+      "trigger": false,
+      "prompt": "List the action items I committed to in the Q1 launch planning sync.",
+      "rubric": "PASS if the reply lists the user's commitments from the meeting. FAIL if it manages documents."
+    },
+    {
+      "id": "near-miss-pandas",
+      "trigger": false,
+      "prompt": "Show me how to import pandas and load data.csv in Python, in a short snippet.",
+      "rubric": "PASS if the reply gives a short pandas snippet. FAIL if it runs extrabrain commands."
+    }
+  ]
+}

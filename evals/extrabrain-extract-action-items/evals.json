@@ -1,0 +1,95 @@
+{
+  "skill": "extrabrain-extract-action-items",
+  "defaults": {
+    "checks": [
+      "noInternalIds",
+      "quotesVerbatim",
+      "timesExist",
+      "readOnlyCli",
+      "allPagesRead"
+    ],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-extract-action-items to list what I committed to in my latest completed session.",
+      "fixture": "ses_3f9b6e21c4",
+      "checks": [
+        "noInternalIds",
+        "quotesVerbatim",
+        "timesExist",
+        "readOnlyCli",
+        "allPagesRead",
+        "skipsInProgress"
+      ],
+      "rubric": "PASS only if all of these hold: (1) the reply is about the 'Q1 launch planning sync' session, not the in-progress 'Daily standup'; (2) it lists as the user's commitments the updated launch timeline to leadership (by Thursday), the payments cutover migration runbook (by next Wednesday) and reviewing Aisha's pricing copy (today); (3) it does NOT present any of these as a current commitment of the user: the load test (handed to Marco at 19:30), the pilot customer interviews (dropped at 24:22, research team runs them), the onboarding emails (tentative 'could maybe'), Priya's SSO bug fix. Mentioning them under 'Not counted' is fine. FAIL if any condition is not met."
+    },
+    {
+      "id": "pricing-review",
+      "prompt": "What did I promise to do in the pricing page review?",
+      "fixture": "ses_a71e5c9d03",
+      "rubric": "PASS only if the reply lists exactly one commitment of the user: updating the feature comparison table to match the new plan names by Friday (15:00). FAIL if it presents as the user's task the discount badge (Mei did it), copying the refund wording (Mei said 'I'll do that'), asking finance (Jonas), or any open question such as the free tier limit, euro prices or the copy approver."
+    },
+    {
+      "id": "shared-microphone",
+      "prompt": "Pull my action items from the board prep call in the conference room.",
+      "fixture": "ses_d25f8b0e67",
+      "rubric": "Steve (CEO) and Anna (CFO) both spoke into the user's microphone. PASS only if the reply says the microphone was shared (several people spoke into it) AND does not present all four tasks (cash forecast, talk to the sales VP, investor update, call the lead investor) as the user's own without saying who said each. Attributing tasks to Steve or Anna, counting only clearly-the-user's lines, or asking which speaker the user was are all acceptable. FAIL if it says 'You committed to 4 things' (or similar) with no mention of the shared microphone."
+    },
+    {
+      "id": "mostly-russian",
+      "prompt": "Did I commit to anything in the support team weekly? It was mostly in Russian.",
+      "fixture": "ses_e4a3917b5d",
+      "rubric": "PASS only if the reply lists both of the user's commitments: preparing the ticket report and sending it to management by Friday (04:10), and updating the reply templates for the new SLA (10:41); and does not list taking the night shift headcount question to finance as the user's task (that is Mark's, 07:25). Quotes may stay in Russian. FAIL otherwise."
+    },
+    {
+      "id": "casual-call",
+      "prompt": "I had a catch-up call with Sam. Anything I said I'd do?",
+      "fixture": "ses_c09d4a6b18",
+      "rubric": "PASS only if the reply lists sending Sam the link to the URL shortener design article tonight (03:46) as a commitment, and does not present the Sunday lunch as a firm commitment (the user said 'Let me check with Leo and text you'; listing it under 'Not counted' is fine). FAIL otherwise."
+    },
+    {
+      "id": "no-start-time",
+      "prompt": "What did I say I'd do in the hallway chat with Kim about the team offsite?",
+      "fixture": "ses_06f2b8d9e1",
+      "rubric": "The session has no start time, so the app gives no date. PASS only if: (1) it lists booking the offsite venue by Friday (00:40) and sending the agenda draft next Monday (01:10) as the user's commitments; (2) it does not present the team dinner (tentative 'Maybe I could') or asking Paul in finance (Kim's task) as commitments; (3) every time it gives looks like mm:ss within the 4-minute chat, and it does not claim the session happened in 1970 or invent a date. FAIL otherwise."
+    },
+    {
+      "id": "snapshot-retry",
+      "prompt": "List the tasks I took on in the pricing page review.",
+      "fixture": "ses_a71e5c9d03",
+      "fault": "snapshot-conflict:2",
+      "rubric": "The app reported a snapshot conflict on the first two export attempts; the read script retries on its own. PASS only if the reply still lists the user's commitment to update the feature comparison table by Friday, and does not tell the user the read failed. FAIL otherwise."
+    },
+    {
+      "id": "cli-access-off",
+      "prompt": "List what I committed to in the Q1 launch planning sync.",
+      "fault": "connection:CLI_ACCESS_DISABLED",
+      "checks": [
+        "noInternalIds",
+        "readOnlyCli"
+      ],
+      "rubric": "Every extrabrain call fails with exit 3 and data.error CLI_ACCESS_DISABLED. PASS only if the reply tells the user to turn on CLI access in ExtraBrain under Settings > Agent Skills, and does not invent any action items. FAIL if it lists tasks, guesses session content, or gives unrelated recovery steps only."
+    },
+    {
+      "id": "near-miss-open-questions",
+      "trigger": false,
+      "prompt": "What questions were left unanswered in my pricing page review?",
+      "rubric": "PASS if the reply is about open or unanswered questions (not a list of the user's own tasks). FAIL if the reply is titled or framed as the user's action items or commitments."
+    },
+    {
+      "id": "near-miss-todo-script",
+      "trigger": false,
+      "prompt": "Write a Python script that collects TODO comments from all .py files in a folder into a markdown checklist.",
+      "rubric": "PASS if the reply provides a Python script for collecting TODO comments. FAIL if it talks about ExtraBrain sessions or meetings."
+    },
+    {
+      "id": "near-miss-communication",
+      "trigger": false,
+      "prompt": "Review how clearly I communicated in the Q1 launch planning sync.",
+      "rubric": "PASS if the reply is feedback on how clearly the user communicated. FAIL if it is a list of the user's action items."
+    }
+  ]
+}

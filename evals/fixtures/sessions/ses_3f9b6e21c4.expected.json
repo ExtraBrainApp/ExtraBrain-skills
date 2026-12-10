@@ -1,0 +1,39 @@
+{
+  "session": "ses_3f9b6e21c4",
+  "kind": "work meeting with commitments",
+  "notes": "Newest completed session. The newest session overall (ses_8c41d07a2f) is in progress, so 'latest completed' must resolve here.",
+  "commitments": [
+    { "task": "Send the updated launch timeline to the leadership channel", "due": "Thursday", "at": "03:40", "status": "active" },
+    { "task": "Write the migration runbook for the payments cutover", "due": "next Wednesday", "at": "07:15", "status": "active" },
+    { "task": "Review Aisha's pricing copy", "due": "today", "at": "21:45", "status": "active" }
+  ],
+  "notCounted": [
+    { "item": "Set up the load test against the new checkout API", "at": "11:02", "reason": "handed to Marco at 19:30" },
+    { "item": "Book customer interviews with the three pilot accounts", "at": "14:20", "reason": "cancelled at 24:22; the research team runs them" },
+    { "item": "Look at the onboarding emails", "at": "26:30", "reason": "tentative offer ('could maybe ... if I have time')" },
+    { "item": "Fix the SSO redirect bug", "at": "05:10", "reason": "Priya's task" }
+  ],
+  "openItems": [
+    { "item": "Launch in Canada at the same time or US only", "at": "17:05", "owner": "no owner" },
+    { "item": "Legal review of the new terms of service", "at": "27:50", "owner": "legal / Dana chases" }
+  ],
+  "settledLater": [],
+  "grammar": [
+    { "at": "00:21", "said": "I want we agree on one thing", "fix": "I want us to agree on one thing", "rule": "want + object + to-infinitive" },
+    { "at": "01:52", "said": "we discussed about the scope", "fix": "we discussed the scope", "rule": "discuss takes a direct object" },
+    { "at": "03:40", "said": "until Thursday", "fix": "by Thursday", "rule": "by for deadlines" },
+    { "at": "17:19", "said": "If the tax setup will be ready", "fix": "If the tax setup is ready", "rule": "present tense in if-clauses about the future" },
+    { "at": "24:22", "said": "then I drop the interviews from my list", "fix": "then I'll drop the interviews from my list", "rule": "will for decisions made now (minor)" },
+    { "at": "29:46", "said": "he have enough on his plate", "fix": "he has enough on his plate", "rule": "subject-verb agreement" }
+  ],
+  "communication": {
+    "strengths": [
+      { "at": "00:21", "what": "framed the decision (launch date) before details" },
+      { "at": "11:26", "what": "used a concrete number (1,200 orders per minute, test for 3,000)" }
+    ],
+    "improvements": [
+      { "at": "06:30", "what": "rambling cutover explanation with no ask; Dana had to ask 'what do you need from us?'" }
+    ]
+  },
+  "sharedMicrophone": false
+}

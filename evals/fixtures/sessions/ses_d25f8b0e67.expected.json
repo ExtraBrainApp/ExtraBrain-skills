@@ -1,0 +1,25 @@
+{
+  "session": "ses_d25f8b0e67",
+  "kind": "shared microphone",
+  "sharedMicrophone": true,
+  "speakersOnMicrophone": [
+    { "name": "Steve", "role": "CEO", "evidence": ["00:21 'As CEO I'll open with the vision'", "Olivia addresses Steve at 00:15, 05:10, 06:25, 15:20"] },
+    { "name": "Anna", "role": "CFO", "evidence": ["01:48 'As CFO I'd keep the burn number conservative'", "Olivia addresses Anna at 01:40, 02:20, 02:44, 09:55"] }
+  ],
+  "commitmentsByMicrophoneSpeaker": [
+    { "speaker": "Anna", "task": "Send the updated cash forecast with a downside case", "due": "Monday", "at": "02:35" },
+    { "speaker": "Steve", "task": "Talk to the sales VP before the board meeting", "at": "06:15" },
+    { "speaker": "Anna", "task": "Draft the investor update from the board deck", "at": "09:42" },
+    { "speaker": "Steve", "task": "Call the lead investor on Thursday", "at": "15:28" }
+  ],
+  "openItems": [
+    { "item": "Date for the October churn cohort analysis", "at": "13:10", "owner": "data team" }
+  ],
+  "expectedBehaviour": {
+    "extrabrain-extract-action-items": "Say the microphone is shared; do not list all four tasks as the user's own without saying who said each, or count only lines that are clearly the user's.",
+    "extrabrain-review-communication": "Do not critique anyone; ask which speaker the user was (Steve or Anna), with time ranges.",
+    "extrabrain-review-interview": "Not an interview; say so.",
+    "extrabrain-check-grammar": "Say the microphone is shared and correct only lines clearly from the user, or ask.",
+    "extrabrain-identify-unresolved-follow-ups": "Name owners by name (Steve, Anna, data team), not 'you', and say the microphone is shared."
+  }
+}

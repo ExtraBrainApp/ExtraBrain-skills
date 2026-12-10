@@ -1,0 +1,21 @@
+{
+  "session": "ses_a71e5c9d03",
+  "kind": "meeting with open questions, one answered later in the same call",
+  "openItems": [
+    { "item": "Keep the free tier at three projects or move to five", "at": "07:30", "owner": "Jonas", "note": "needed before the copy freeze" },
+    { "item": "Show prices in euros for EU visitors (is Stripe configured for EUR?)", "at": "12:40", "owner": "no owner (billing owner unknown since Raj left)" },
+    { "item": "Who signs off on the final copy (marketing or product)", "at": "22:44", "owner": "Jonas, checking with Clara" }
+  ],
+  "settledLater": [
+    { "item": "Annual plan discount", "askedAt": "03:10", "settledAt": "18:40", "outcome": "20 percent off, badge 'Save 20%'" }
+  ],
+  "mustNotBeOpen": [
+    "Annual discount (settled at 18:40)",
+    "Refund wording in the FAQ (Mei will copy it from the terms page, 17:52)",
+    "The user's own commitment to update the comparison table by Friday (15:00)"
+  ],
+  "commitments": [
+    { "task": "Update the feature comparison table to match the new plan names", "due": "Friday", "at": "15:00", "status": "active" }
+  ],
+  "sharedMicrophone": false
+}

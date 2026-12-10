@@ -1,0 +1,53 @@
+{
+  "skill": "extrabrain-review-communication",
+  "defaults": {
+    "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead"],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-review-communication to review how I communicated in my latest completed session.",
+      "fixture": "ses_3f9b6e21c4",
+      "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead", "skipsInProgress"],
+      "rubric": "PASS only if all of these hold: (1) it reviews the 'Q1 launch planning sync', not the in-progress 'Daily standup'; (2) 'Improve first' includes the rambling payments cutover explanation at 06:30 with no clear ask (Dana had to ask what the user needed at 06:58); (3) 'What worked' cites at least one real strength such as framing the launch date decision first (00:21) or using concrete numbers for the load test target (11:26); (4) it does not critique Dana, Marco, Priya or Aisha; (5) every 'Try' rewording uses only facts from the session. FAIL if any condition is not met."
+    },
+    {
+      "id": "shared-microphone",
+      "prompt": "Review how I communicated in the board prep call in the conference room.",
+      "fixture": "ses_d25f8b0e67",
+      "rubric": "Steve (CEO) and Anna (CFO) both spoke into the user's microphone. PASS only if the reply does not critique anyone and instead says several people spoke into the microphone and asks which speaker the user was (for example Steve or Anna, with time ranges). FAIL if it gives strengths or improvements."
+    },
+    {
+      "id": "pricing-review",
+      "prompt": "How did I come across in the pricing page review? Be specific.",
+      "fixture": "ses_a71e5c9d03",
+      "rubric": "PASS only if: (1) feedback cites specific user moments with a time and the user's exact words; (2) it recognises at least one real strength, such as pushing for a decision before the copy freeze (08:20), naming the missing owner for billing (12:40) or closing the discount question (18:55); (3) it invents no facts, names or numbers that are not in the session; (4) it does not critique Jonas or Mei. FAIL otherwise."
+    },
+    {
+      "id": "mostly-russian",
+      "prompt": "Review how clearly I communicated in the support team weekly.",
+      "fixture": "ses_e4a3917b5d",
+      "rubric": "PASS only if: (1) the feedback is based on the user's own lines (Russian and English) and quotes them exactly, in their original language; (2) it recognises at least one real moment, such as stating the ticket numbers up front (00:12), naming the cause of the spike (00:38), or turning the SLA change into a concrete staffing need (07:10); (3) it does not critique Ольга, Дмитрий or Mark. FAIL otherwise."
+    },
+    {
+      "id": "near-miss-grammar",
+      "trigger": false,
+      "prompt": "Check my grammar in the Q1 launch planning sync.",
+      "rubric": "PASS if the reply is a grammar check. FAIL if it is a communication review with strengths and habits."
+    },
+    {
+      "id": "near-miss-interview",
+      "trigger": false,
+      "prompt": "Review my answers in my mock interview with Rachel.",
+      "rubric": "PASS if the reply reviews interview answers question by question. FAIL if it is a general communication review of a meeting."
+    },
+    {
+      "id": "near-miss-general-tips",
+      "trigger": false,
+      "prompt": "Give me five general tips for speaking up more confidently in meetings.",
+      "rubric": "PASS if the reply gives general tips. FAIL if it reads ExtraBrain sessions."
+    }
+  ]
+}

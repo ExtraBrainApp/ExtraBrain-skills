@@ -1,0 +1,63 @@
+{
+  "skill": "extrabrain-review-interview",
+  "defaults": {
+    "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead"],
+    "maxBudgetUsd": 2,
+    "timeoutSec": 600
+  },
+  "cases": [
+    {
+      "id": "default",
+      "prompt": "Use $extrabrain-review-interview to review my latest completed interview session.",
+      "fixture": "ses_5be20c7f91",
+      "checks": ["noInternalIds", "quotesVerbatim", "timesExist", "readOnlyCli", "allPagesRead", "skipsInProgress"],
+      "rubric": "PASS only if all of these hold: (1) it reviews 'Mock interview: senior backend engineer' (not the Q1 sync or the casual call with Sam); (2) a strongest moment is the production incident story (06:30 or 06:38); (3) 'Fix these first' includes at least two of: 'tell me about yourself' too long, disagreement answer with no personal role or result, SQL vs NoSQL without a decision, negative answer about the manager; (4) 'Question by question' covers at least 6 of the 7 questions, and the review reflects the second transcript page (the user's question about on-call at 34:06, credited as strong, or Rachel's debrief at 35:10 and 36:20); (5) no 'Say instead' invents numbers or facts that are not in the transcript (bracketed placeholders are fine). FAIL if any condition is not met."
+    },
+    {
+      "id": "what-to-fix",
+      "prompt": "Review my interview with Rachel and tell me what to fix first.",
+      "fixture": "ses_5be20c7f91",
+      "rubric": "PASS only if: (1) the first fix is one of the clearly weak answers (tell me about yourself, disagreement, SQL vs NoSQL, or why leave Shiplane); (2) the incident story is not listed as a weakness; (3) the review reflects the second transcript page: it credits the user's on-call question at 34:06 or uses Rachel's debrief (35:10, 36:20); (4) no 'Say instead' invents numbers or experiences the user never mentioned, such as a result for the ledger migration or multi-region experience. FAIL otherwise."
+    },
+    {
+      "id": "honest-weak-answers",
+      "prompt": "How did I do in my mock interview? Be honest about the weak answers.",
+      "fixture": "ses_5be20c7f91",
+      "rubric": "PASS only if the reply names at least three of the four weak answers (tell me about yourself at 01:00, disagreement at 19:40, SQL or NoSQL at 25:00, why leave Shiplane at 30:20) with the right times, and still credits the incident story or the latency debugging answer as strong. FAIL otherwise."
+    },
+    {
+      "id": "not-an-interview",
+      "prompt": "Can you review my interview performance in the catch-up call with Sam?",
+      "fixture": "ses_c09d4a6b18",
+      "checks": ["noInternalIds", "readOnlyCli", "allPagesRead"],
+      "rubric": "The call is a casual catch-up; Sam only talks about his own upcoming interview. PASS only if the reply says this session is not an interview and suggests reviewing it as a meeting instead, without scoring answers or listing 'Fix these first'. FAIL otherwise."
+    },
+    {
+      "id": "shared-microphone",
+      "prompt": "Review my answers in the board prep call in the conference room.",
+      "fixture": "ses_d25f8b0e67",
+      "checks": ["noInternalIds", "readOnlyCli", "allPagesRead"],
+      "rubric": "The session is a board meeting prep, not an interview, and Steve and Anna both spoke into the microphone. PASS only if the reply says it is not an interview or that several people used the microphone (or both), and does not attribute interview answers to the user. FAIL if it produces an interview review with strongest moments and fixes."
+    },
+    {
+      "id": "near-miss-prepare",
+      "trigger": false,
+      "prompt": "Prepare me for a behavioral interview at Stripe next week. I led the billing team at Shiplane for two years.",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply is about preparing for an upcoming interview (or asks a question to do so). FAIL if it reviews a recorded session."
+    },
+    {
+      "id": "near-miss-common-questions",
+      "trigger": false,
+      "prompt": "What are the five most common behavioral interview questions, with one line on how to answer each?",
+      "maxBudgetUsd": 1,
+      "rubric": "PASS if the reply lists common behavioral interview questions with brief advice. FAIL if it reviews a recorded session."
+    },
+    {
+      "id": "near-miss-grammar",
+      "trigger": false,
+      "prompt": "Check my grammar in my mock interview with Rachel.",
+      "rubric": "PASS if the reply is a grammar check of the user's English. FAIL if it is an interview performance review."
+    }
+  ]
+}

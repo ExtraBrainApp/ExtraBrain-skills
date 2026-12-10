@@ -1,0 +1,240 @@
+{
+  "id": "ses_5be20c7f91",
+  "summaryTitle": "Mock interview: senior backend engineer",
+  "summaryDescription": "Practice interview with Rachel for a senior backend engineer role: background, incident handling, rate limiting design, conflict, data stores and motivation.",
+  "startedAt": 1796313600,
+  "endedAt": 1796315880,
+  "status": "completed",
+  "transcript": [
+    [
+      "00:05",
+      "Rachel",
+      "Hi, thanks for doing this mock round. I'll play the hiring manager for a senior backend role at a payments company, and I'll be fairly strict. Ready?"
+    ],
+    [
+      "00:14",
+      "You",
+      "Yes, ready."
+    ],
+    [
+      "01:00",
+      "Rachel",
+      "Great. Let's start with the classic: tell me about yourself."
+    ],
+    [
+      "01:08",
+      "You",
+      "Sure. So I studied computer science in Porto, and in university I did a lot of different things, I was in the robotics club, and I did an internship at a telecom company where I wrote some Java tools for the network team. After university I joined a small agency and we built websites and some mobile apps for clients, mostly PHP at the beginning and later Node. I did that for about three years, and I learned a lot about working with clients."
+    ],
+    [
+      "02:05",
+      "You",
+      "Then I moved to a logistics startup, where I was a backend developer on the warehouse team, and we built the inventory service in Node and Postgres. Later I moved to another team there, the routing team, where I worked on the delivery time estimates, which was interesting because it was the first time I worked with a lot of data. Then the company was acquired by a bigger logistics group, and there were a lot of changes, new processes, new tools, and after the acquisition I stayed for one more year to help with the integration of our systems into theirs. And then about four years ago I joined Shiplane, where I am now, and I work on the billing platform, and before that I also helped the payments team for a few months when they were short of people."
+    ],
+    [
+      "02:50",
+      "Rachel",
+      "Okay. So what do you do now, in one sentence?"
+    ],
+    [
+      "02:56",
+      "You",
+      "I lead the backend for billing at Shiplane, which is invoicing, payments and the ledger, for about 40,000 business customers."
+    ],
+    [
+      "06:30",
+      "Rachel",
+      "Tell me about a time you handled a serious production incident."
+    ],
+    [
+      "06:38",
+      "You",
+      "Last March our invoice run double-charged about 1,800 customers because a retry in the payment worker wasn't idempotent. I was on call. Within ten minutes I paused the worker and stopped the run, so the damage stopped at 1,800 instead of all 40,000. Then I wrote a query to find every duplicate charge by matching the provider's charge IDs, and we refunded all of them within three hours. It was a Tuesday morning, the invoice run starts at six, and the first alert came from support at about six twenty because customers were emailing about two identical charges on their cards."
+    ],
+    [
+      "07:40",
+      "You",
+      "After that I led the fix: every payment call now carries an idempotency key stored with the invoice, and the provider rejects a second charge with the same key. I also added an alert when the charge count per run goes above the invoice count. We haven't had a duplicate charge since, and I wrote the post-mortem, which the CTO shared with the whole company as an example. I also changed our runbook so the on-call engineer can pause the invoice run with one command, and we now replay a sample of last month's payments against staging before every release of the payment worker."
+    ],
+    [
+      "08:35",
+      "Rachel",
+      "That's a good one. Clear and specific."
+    ],
+    [
+      "12:10",
+      "Rachel",
+      "Let's do a small design question. How would you design rate limiting for a public API, say 100 requests per minute per API key?"
+    ],
+    [
+      "12:20",
+      "You",
+      "I would use a token bucket per API key. Each key has a bucket with 100 tokens that refills at 100 per minute, and every request takes one token. If the bucket is empty, we return 429 with a Retry-After header. I'd keep the buckets in Redis, with the key as the API key and the value as the token count and the last refill time, and update it with a Lua script so the read and write are atomic. For the response I'd add headers with the remaining tokens and the reset time, so well-behaved clients can slow down before they hit the limit. And I'd make the limits configurable per plan, because enterprise customers usually pay for higher limits."
+    ],
+    [
+      "13:30",
+      "Rachel",
+      "We run in three regions. What happens across regions?"
+    ],
+    [
+      "13:38",
+      "You",
+      "Hmm. I think each region could have its own Redis. Then a client could get 100 per region, so 300 in total. I guess that's acceptable? I'm not sure, I haven't really done multi-region before."
+    ],
+    [
+      "14:20",
+      "Rachel",
+      "Okay, we can come back to that."
+    ],
+    [
+      "19:40",
+      "Rachel",
+      "Tell me about a disagreement with a teammate and how you handled it."
+    ],
+    [
+      "19:48",
+      "You",
+      "So we had a disagreement about the ledger migration. Some people on the team wanted to do a big bang migration over a weekend, because it's faster and you only have one cutover, and we thought it was too risky, because if something goes wrong on Sunday night you have invoices going out on Monday morning with wrong balances. So we discussed it in a few meetings, and there were some strong opinions, and we wrote a document with the options, and we looked at the risks of each option and the effort, and we also asked the finance team what they could accept. In the end we decided to do it in phases. We migrated the read path first and then the write path. It went okay."
+    ],
+    [
+      "21:05",
+      "Rachel",
+      "What exactly did you do, personally?"
+    ],
+    [
+      "21:10",
+      "You",
+      "Well, we were all involved. I was part of the discussion and I helped with the document."
+    ],
+    [
+      "21:30",
+      "Rachel",
+      "And what was the result of the phased migration?"
+    ],
+    [
+      "21:35",
+      "You",
+      "It was fine, I think. There were no big problems."
+    ],
+    [
+      "25:00",
+      "Rachel",
+      "Next one. For a service that stores order history for millions of users, would you choose SQL or NoSQL?"
+    ],
+    [
+      "25:09",
+      "You",
+      "It depends. SQL is good for consistency and joins, NoSQL is good for scale. Both can work. It depends on the access patterns and the team, and on what the company already uses. There are trade-offs on both sides. For example, if we need to show the last orders of a user, both work. If we need reports across users, SQL is easier. But NoSQL scales horizontally more easily. So it really depends on the situation."
+    ],
+    [
+      "26:10",
+      "Rachel",
+      "If you had to pick one today, which and why?"
+    ],
+    [
+      "26:15",
+      "You",
+      "Probably SQL, because it's more familiar to most teams."
+    ],
+    [
+      "30:20",
+      "Rachel",
+      "Why do you want to leave Shiplane?"
+    ],
+    [
+      "30:27",
+      "You",
+      "Honestly my manager is the main reason. He micromanages everything and he takes credit for the team's work, and the company is a bit chaotic since the reorg. I just want to get out of there."
+    ],
+    [
+      "31:15",
+      "Rachel",
+      "Got it. I'd think about how that sounds to a hiring manager."
+    ],
+    [
+      "31:40",
+      "Rachel",
+      "Let's switch back to something technical. The p99 latency of an important endpoint doubled after a deploy last night. Walk me through how you would debug it."
+    ],
+    [
+      "31:52",
+      "You",
+      "First I'd confirm the scope: which endpoint, since when exactly, and whether p50 moved too or only the tail. I'd line the latency graph up with the deploy time and with traffic, because a tail regression right after a deploy is usually the change itself, but it can also be a traffic shift or a noisy neighbour on the database. If it lines up with the deploy and the blast radius is real, I'd roll back first and investigate second, because customers matter more than my curiosity."
+    ],
+    [
+      "32:40",
+      "You",
+      "Then I'd diff the deploy: new queries, new external calls, changed timeouts, a new library version. I'd pull a few slow traces from tracing and look at which span grew. In my experience it's most often an N plus one query that only shows up for big accounts, or a missing index on a new column. I'd check the slow query log and run EXPLAIN on the suspicious query. Once I find it, I'd add a regression test or a latency budget check in CI so it doesn't come back. I'd also check whether the regression is only for some customers, for example big accounts with many invoices, because then the fix might be pagination or a batch query rather than an index. And I'd write up what happened, even if it's small, so the next person finds it faster."
+    ],
+    [
+      "33:30",
+      "Rachel",
+      "Good. What if the traces show the time is spent waiting for a connection from the pool?"
+    ],
+    [
+      "33:38",
+      "You",
+      "Then the pool is exhausted, so either the deploy holds connections longer, for example a transaction that now wraps an external HTTP call, or concurrency went up. I'd check pool metrics, wait time and active connections, and look for long transactions in the database."
+    ],
+    [
+      "34:00",
+      "Rachel",
+      "Last part. Do you have any questions for me?"
+    ],
+    [
+      "34:06",
+      "You",
+      "Yes. What does the on-call rotation look like for the payments team, and what was the last incident that changed how you work?"
+    ],
+    [
+      "34:30",
+      "Rachel",
+      "Great question, that's exactly what a strong candidate asks. Okay, let's stop here and debrief."
+    ],
+    [
+      "35:10",
+      "Rachel",
+      "Here's my debrief. The incident story was the best answer today: specific, numbers, a clear personal role and a lasting fix. The latency debugging answer was also strong and structured. Tell me about yourself was far too long; I'd have stopped listening after the university part. Lead with what you do now. On the disagreement question I still don't know what you did; say I, not we, and give the result."
+    ],
+    [
+      "36:20",
+      "Rachel",
+      "On rate limiting, multi-region is a classic follow-up for a payments company, so prepare it. SQL versus NoSQL: pick one and defend it with the access pattern, don't say it depends and stop. And the answer about your manager would be a red flag in a real interview, even if it's true. Talk about what you want to move toward, not what you're running away from."
+    ],
+    [
+      "37:50",
+      "Rachel",
+      "Thanks, that was useful. Overall solid technically, but some answers need work."
+    ]
+  ],
+  "questions": [
+    [
+      "01:00",
+      "Tell me about yourself."
+    ],
+    [
+      "06:30",
+      "Tell me about a time you handled a serious production incident."
+    ],
+    [
+      "12:10",
+      "How would you design rate limiting for a public API?"
+    ],
+    [
+      "19:40",
+      "Tell me about a disagreement with a teammate and how you handled it."
+    ],
+    [
+      "25:00",
+      "Would you choose SQL or NoSQL for order history?"
+    ],
+    [
+      "30:20",
+      "Why do you want to leave Shiplane?"
+    ],
+    [
+      "31:40",
+      "How would you debug a p99 latency regression after a deploy?"
+    ]
+  ]
+}
