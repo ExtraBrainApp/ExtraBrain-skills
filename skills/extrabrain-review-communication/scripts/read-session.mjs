@@ -55,10 +55,14 @@ const cli = (args, { retryConflict = false } = {}) => {
   } catch {
     fail(`extrabrain returned no JSON (exit ${result.status}): ${(result.stderr || result.stdout).trim()}`)
   }
+  if (!body || typeof body !== 'object') {
+    fail(`extrabrain returned an unexpected reply (exit ${result.status}): ${result.stdout.trim()}`)
+  }
   if (result.status !== 0 || body.code !== 0) {
-    if (retryConflict && isSnapshotConflict(result.status, body.message)) return null
-    const hint = errorHint(result.status, body)
-    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status}): ${body.message.replace(/\.$/, '')}.${hint}`, result.status || 1)
+    const message = typeof body.message === 'string' ? body.message.trim().replace(/\.$/, '') : ''
+    if (retryConflict && isSnapshotConflict(result.status, message)) return null
+    const hint = errorHint(result.status, { ...body, message })
+    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status})${message ? `: ${message}` : ''}.${hint}`, result.status || 1)
   }
   return body.data
 }
@@ -76,15 +80,17 @@ const clock = (ms) => {
   const h = Math.floor(s / 3600)
   return h ? `${h}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
-const date = (unix) =>
-  new Date(unix * 1000).toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+// Built by hand rather than with toLocaleString, whose output depends on the ICU build. The time
+// is in the zone of this machine (or TZ), and the offset makes it unambiguous for the agent.
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const date = (unix) => {
+  if (!Number.isFinite(unix)) return 'date unknown'
+  const d = new Date(unix * 1000)
+  const offset = -d.getTimezoneOffset()
+  const zone = `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone}`
+}
 const minutes = (meta) =>
   meta.endedAt && meta.endedAt > meta.startedAt ? `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min` : 'length unknown'
 const summaryLine = (s) =>
