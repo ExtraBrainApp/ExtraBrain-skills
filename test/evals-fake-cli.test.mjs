@@ -215,6 +215,8 @@ test('quotes are checked verbatim, skipping suggestions and the Next section', (
     '1. **Use by for deadlines** (03:40)',
     '   You said: "I\'ll send the updated launch timeline to the leadership channel until Thursday."',
     '   Better: "I\'ll send the updated timeline by Thursday."',
+    '   Why: use "by" for a deadline, not "until" here.',
+    '2. **"Explain to me"** (06:40)',
     '- 25:00 SQL or NoSQL · no position; try "SQL: orders need transactional writes and simple reads."',
     'Next, I can:',
     '- rehearse "a completely invented line here"'

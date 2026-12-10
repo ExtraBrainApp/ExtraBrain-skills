@@ -72,7 +72,9 @@ const normalize = (text) =>
 const words = (text) => normalize(text).split(' ').filter(Boolean)
 
 // Lines whose quotes are the agent's own suggestions, not transcript evidence.
-const SUGGESTION_LINE = /^\s*(?:[-*]\s*|\d+\.\s*)?(?:\*\*)?\s*(better|try|say instead|instead|stronger|next|rewrite|model answer)\b/i
+const SUGGESTION_LINE = /^\s*(?:[-*]\s*|\d+\.\s*)?(?:\*\*)?\s*(better|try|say instead|instead|stronger|next|rewrite|model answer|why)\b/i
+// A numbered item's bold title names the fix, such as 1. **"Explain to me"** (06:40).
+const TITLE_LINE = /^\s*\d+\.\s*\*\*/
 // A quote right after "try", "say" or similar inside a line is also a suggestion.
 const SUGGESTION_LEAD = /\b(try|say|saying|instead|better|rephrase|reword|such as saying)[:,]?\s*$/i
 const NEXT_SECTION = /^\s*(?:\*\*)?next, i can/i
@@ -82,7 +84,7 @@ export const evidenceQuotes = (reply) => {
   const quotes = []
   for (const line of reply.split('\n')) {
     if (NEXT_SECTION.test(line)) break
-    if (SUGGESTION_LINE.test(line)) continue
+    if (SUGGESTION_LINE.test(line) || TITLE_LINE.test(line)) continue
     for (const match of line.matchAll(/"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»/g)) {
       const quote = match[1] ?? match[2] ?? match[3]
       if (SUGGESTION_LEAD.test(line.slice(0, match.index))) continue

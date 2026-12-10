@@ -37,6 +37,7 @@ const parseArgs = (argv) => {
     else if (flag === '--out') opts.out = resolve(take())
     else if (flag === '--report') opts.report = take().split(',').map((f) => resolve(f))
     else if (flag === '--only') opts.only = take()
+    else if (flag === '--regrade') opts.regrade = resolve(take())
     else if (flag === '--help' || flag === '-h') {
       process.stdout.write(readFileSync(join(EVALS_DIR, 'README.md'), 'utf8'))
       process.exit(0)
@@ -224,6 +225,36 @@ const runOne = async ({ skill, suite, testCase, version, rep, opts, out }) => {
   return result
 }
 
+/**
+ * Re-runs the script graders on saved traces and CLI logs, keeping the LLM verdicts, so a
+ * grader fix does not need new Claude runs. The prep validator result is kept as recorded.
+ */
+const regrade = (resultsFile) => {
+  const results = JSON.parse(readFileSync(resultsFile, 'utf8'))
+  const suites = new Map()
+  let changed = 0
+  for (const run of results.runs) {
+    if (!suites.has(run.skill)) suites.set(run.skill, loadSuite(run.skill))
+    const suite = suites.get(run.skill)
+    const testCase = suite.cases.find((c) => c.id === run.caseId)
+    if (!testCase) continue
+    const events = readFileSync(join(run.runDir, 'trace.jsonl'), 'utf8')
+      .split('\n')
+      .filter((line) => line.trim().startsWith('{'))
+      .map((line) => JSON.parse(line))
+    const saved = { events, reply: finalReply(events), cliLog: readCliLog(join(run.runDir, 'cli-log.jsonl')), triggered: triggeredSkills(events) }
+    const graders = runScriptGraders(saved, testCase, run.skill, suite.defaults ?? {})
+    if (run.graders.prepValidator) graders.prepValidator = run.graders.prepValidator
+    const pass = !run.error && Object.values(graders).every((g) => g.pass) && (run.judge ? run.judge.pass : true)
+    if (pass !== run.pass) changed++
+    Object.assign(run, { graders, pass, triggered: saved.triggered })
+  }
+  writeFileSync(resultsFile, JSON.stringify(results, null, 2))
+  const markdown = renderMarkdown(results)
+  writeFileSync(join(dirname(resultsFile), 'report.md'), markdown)
+  process.stdout.write(`${markdown}\nRegraded ${results.runs.length} runs, ${changed} changed verdict.\n`)
+}
+
 // ---- main ---------------------------------------------------------------------------------
 
 const pool = async (jobs, limit, worker) => {
@@ -237,6 +268,10 @@ const pool = async (jobs, limit, worker) => {
 
 const main = async () => {
   const opts = parseArgs(process.argv.slice(2))
+  if (opts.regrade) {
+    regrade(opts.regrade)
+    return
+  }
   if (opts.report) {
     // Several result files can be merged, and --only keeps one version, for example to show
     // the after side of a comparison as a baseline together with a separate run.

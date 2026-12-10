@@ -32,6 +32,7 @@ node evals/run.mjs --report a/results.json,b/results.json --only d98a0db
 | `--out <dir>` | `evals/results/<time>` | Output directory. Rerunning with the same `--out` skips runs already in its `results.json` |
 | `--report <file,...>` | | Print the table of earlier runs instead of running; several files are merged |
 | `--only <version>` | | With `--report`, keep one version, such as the after side of a comparison |
+| `--regrade <results.json>` | | Re-run the script graders on the saved traces of a finished run, keeping the LLM verdicts; use after fixing a grader |
 
 Output: `results.json` (every run with every grader verdict, tokens, cost and seconds), `report.md` (the table), and `runs/<skill>/<case>/<version>-r<n>/` with the stream-json `trace.jsonl`, the fake CLI's `cli-log.jsonl`, `reply.md`, the agent's working directory and its `TMPDIR`. `evals/results/` is git-ignored.
 
