@@ -2,11 +2,13 @@
 
 Use this only when `node` is not available. Run every command with `--json`. The reply is
 `{ "code": number, "data": object | null, "message": string }`, and any non-zero code is a failure.
+On a failure, newer CLIs add `"error": { "type", "message", "hint", "retryable", "details" }`. Branch on
+`error.type` and the exit code, not on the message text. Older CLIs have no `error` object; use `data.error` as the type.
 
 1. `extrabrain --json capabilities`. You need `data.sessionApiVersion` to be `"v1"` and `data.capabilities.sessionData` to be true.
 2. `extrabrain --json sessions search <words>` or `extrabrain --json sessions list --limit 10`. Use `summaryTitle`, `startedAt` (Unix seconds) and `endedAt` to describe each session.
 3. `extrabrain --json sessions get <session-id>`. `data.counts.transcripts` is the number of lines.
-4. `extrabrain --json sessions transcripts --limit 200 <session-id>`. While `data.nextCursor` is not null, run the same command with `--cursor <nextCursor>` added. If you get a `SNAPSHOT_CONFLICT` error, start again from step 3.
+4. `extrabrain --json sessions transcripts --limit 200 <session-id>`. While `data.nextCursor` is not null, run the same command with `--cursor <nextCursor>` added. If `error.type` (older CLIs: `data.error`) is `SNAPSHOT_CONFLICT`, start again from step 3.
    Rows come **newest first**. Sort them by `startTimeMs` before you read them. When `startTimeMs` is null, use `createdAt - startedAt` instead.
    Rows with `audioSource: "microphone"` are the user. All other rows are other people: use `speaker` if it is set, and otherwise call them "Other".
    If `content` is an object with a `contentId`, read it with `extrabrain --json sessions content --snapshot <snapshot> --offset 0 --max-chars 100000 <session-id> <contentId>`. Repeat with the returned `nextOffset` until it is null.
@@ -14,4 +16,8 @@ Use this only when `node` is not available. Run every command with `--json`. The
 
 Show times as `mm:ss` from the start of the session.
 
-On exit `3`, follow the `data.error` recovery instructions in SKILL.md.
+On exit `3`, follow the recovery instructions for `error.type` (older CLIs: `data.error`) in SKILL.md.
+
+On exit `9`, the session ID was not found: list sessions again (step 2) and use a current ID. Older CLIs report this as exit `8`
+with type `NOT_FOUND` or a "not found" message; treat that the same way. Never ask the user to update the app for a missing session.
+Any other exit `8` means the app is too old for session history: ask the user to update the ExtraBrain app.

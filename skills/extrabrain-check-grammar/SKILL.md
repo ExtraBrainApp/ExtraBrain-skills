@@ -110,12 +110,12 @@ Next, I can:
 
 ## Recover a local connection
 
-On exit `3`, check `data.error`:
+On exit `3`, check `error.type` (older CLIs: `data.error`):
 
 - `LOCAL_ACCESS_BLOCKED`: your host blocked the connection. Ask for permission the way your host normally does (in Codex, escalate the command), then retry the same read-only command once. Stop if permission is denied or unavailable.
 - `CLI_ACCESS_DISABLED`: ask the user to turn on CLI access in ExtraBrain under Settings > Agent Skills.
 - `CONNECTION_REFUSED`: ask the user to check that ExtraBrain is open and CLI access is on. If `EXTRABRAIN_PORT` is set, check that it matches the app.
-- `REQUEST_TIMEOUT`: retry a read once, then tell the user ExtraBrain took too long to respond.
+- `REQUEST_TIMEOUT`: retry once only when `error.retryable` is true (older CLIs: only a read), then tell the user ExtraBrain took too long to respond. For a change, check whether it went through instead of retrying.
 - `CONNECTION_FAILED`: tell the user ExtraBrain could not be reached.
 
 Once connected, continue the original task. Read the whole transcript; short excerpts from other tools are not enough. Never repeat a change automatically: check whether it went through, then follow the command's resume and retry rules.

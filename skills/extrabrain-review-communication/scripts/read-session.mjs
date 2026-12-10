@@ -21,19 +21,35 @@ const fail = (message, code = 1) => {
   process.exit(code)
 }
 
-const isSnapshotConflict = (status, message) => status === 5 || /snapshot/i.test(message ?? '')
+// Newer CLIs send `error: { type, message, hint, retryable, details }`; older ones only
+// `data.error` and a top-level message. Read both so old and new CLIs work side by side.
+const errorType = (body) => body.error?.type ?? body.data?.error
+const NOT_FOUND = new Set(['NOT_FOUND', 'TEXT_UNAVAILABLE', 'ORIGINAL_UNAVAILABLE', 'REPRESENTATION_UNAVAILABLE'])
+
+// The type decides when there is one; the exit code and the text are only for untyped replies.
+const isSnapshotConflict = (status, body) => {
+  const type = errorType(body)
+  return type ? type === 'SNAPSHOT_CONFLICT' : status === 5 || /snapshot/i.test(body.message ?? '')
+}
+
+// Exit 9 is not found. Older CLIs used exit 8 for it too, and the oldest sent no type at all.
+const isNotFound = (status, body) => {
+  const type = errorType(body)
+  return status === 9 || NOT_FOUND.has(type) || (!type && /not found/i.test(body.message ?? ''))
+}
 
 const errorHint = (status, body) => {
-  if (isSnapshotConflict(status, body.message)) {
+  if (isSnapshotConflict(status, body)) {
     return ' ExtraBrain is busy with other reads right now. Wait a minute and try again.'
   }
-  if (/not found/i.test(body.message)) return ' Run `find` to list sessions and their ids.'
   if (status === 3) {
-    const error = body.data?.error ?? 'CONNECTION_UNAVAILABLE'
+    const error = errorType(body) ?? 'CONNECTION_UNAVAILABLE'
     return ` Could not connect to ExtraBrain (${error}). Follow "Recover a local connection" in SKILL.md.`
   }
+  if (isNotFound(status, body)) return ' Run `find` to list sessions and their ids.'
   if (status === 8) return ' Update the ExtraBrain app; this version cannot share sessions yet.'
-  return ''
+  const hint = typeof body.error?.hint === 'string' ? body.error.hint.trim() : ''
+  return hint ? ` ${hint}` : ''
 }
 
 const cli = (args, { retryConflict = false } = {}) => {
@@ -59,10 +75,14 @@ const cli = (args, { retryConflict = false } = {}) => {
     fail(`extrabrain returned an unexpected reply (exit ${result.status}): ${result.stdout.trim()}`)
   }
   if (result.status !== 0 || body.code !== 0) {
-    const message = typeof body.message === 'string' ? body.message.trim().replace(/\.$/, '') : ''
-    if (retryConflict && isSnapshotConflict(result.status, message)) return null
+    // The top-level message of newer CLIs ends with the CLI's own hint; errorHint picks the hint.
+    const text = typeof body.error?.message === 'string' ? body.error.message : body.message
+    const message = typeof text === 'string' ? text.trim().replace(/\.$/, '') : ''
+    if (retryConflict && isSnapshotConflict(result.status, { ...body, message })) return null
     const hint = errorHint(result.status, { ...body, message })
-    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status})${message ? `: ${message}` : ''}.${hint}`, result.status || 1)
+    // Report an older CLI's exit 8 for a missing session as exit 9, so it never reads as "update the app".
+    const status = result.status === 8 && isNotFound(8, { ...body, message }) ? 9 : result.status || 1
+    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status})${message ? `: ${message}` : ''}.${hint}`, status)
   }
   return body.data
 }
