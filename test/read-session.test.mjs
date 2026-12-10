@@ -258,3 +258,30 @@ test('read a session without a start time keeps rows in order with clean times',
     /\n\[00:00\] Dana: First\.\n\[00:20\] You: Second\.\n\[01:00\] Dana: Third\.\n\[--:--\] Lee: No time at all\.\n--- End/
   )
 })
+
+// Older CLIs report a missing session as exit 8 with `data.error`; newer ones as exit 9 with an
+// `error` object whose hint ends the top-level message. Both must read as "not found".
+for (const [name, status, body] of [
+  ['an older CLI (exit 8)', 8, { code: 8, data: { error: 'NOT_FOUND' }, message: 'Session was not found' }],
+  [
+    'a newer CLI (exit 9)',
+    9,
+    {
+      code: 9,
+      data: { error: 'NOT_FOUND', details: null },
+      error: { type: 'NOT_FOUND', message: 'Session was not found', hint: 'Run `extrabrain --json sessions list` to get current session IDs.', retryable: false, details: null },
+      message: 'Session was not found. Run `extrabrain --json sessions list` to get current session IDs.'
+    }
+  ]
+]) {
+  test(`read reports a missing session from ${name} as not found, never as an outdated app`, () => {
+    const replies = { 'sessions get': { stdout: JSON.stringify(body), status } }
+    const result = run({ meta: META, replies }, ['read', 'missing'])
+    assert.equal(result.status, 9)
+    assert.equal(
+      result.stdout,
+      `ERROR: extrabrain sessions get missing failed (exit ${status}): Session was not found. Run \`find\` to list sessions and their ids.\n`
+    )
+    assert.deepEqual(result.calls, ['capabilities', 'sessions get missing'])
+  })
+}

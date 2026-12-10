@@ -174,7 +174,9 @@ On Windows, write `<this-skill-directory>` as a native path such as `C:/Users/..
 
 All files for one interview go into one document group. Use `--json` for every CLI command
 except `--version`; results use the envelope
-`{ "code": number, "data": object | null, "message": string }`. The document API needs no pairing.
+`{ "code": number, "data": object | null, "message": string }`. On a failure, newer CLIs add
+`"error": { "type", "message", "hint", "retryable", "details" }`; branch on `error.type` (older CLIs:
+`data.error`) and the exit code, not on the message text. The document API needs no pairing.
 
 1. Run `extrabrain --version`, then `extrabrain --json capabilities`. Confirm `data.apiVersion`
    is `v1`, `data.available` is true, and `documentImport`, `documentGroups`, and
@@ -232,7 +234,9 @@ extrabrain --json profiles selection
 Confirm the selection reports that profile. Mention that `extrabrain --json profiles auto`
 restores automatic selection after the interview. For a loop with several round types, suggest
 pinning the matching profile before each round. If the capability is missing, tell the user to
-choose the profile in the app.
+choose the profile in the app. If the pin fails because the profile was not found (exit `9`, or
+exit `8` with type `NOT_FOUND` from older CLIs), list profiles again and pick a current one; do
+not ask the user to update the app for it.
 
 ## Prepare the user
 
@@ -294,12 +298,12 @@ Rules for the reply:
 
 ## Recover a local connection
 
-On exit `3`, check `data.error`:
+On exit `3`, check `error.type` (older CLIs: `data.error`):
 
 - `LOCAL_ACCESS_BLOCKED`: your host blocked the connection. Ask for permission the way your host normally does (in Codex, escalate the command), then retry the same read-only command once. Stop if permission is denied or unavailable.
 - `CLI_ACCESS_DISABLED`: ask the user to turn on CLI access in ExtraBrain under Settings > Agent Skills.
 - `CONNECTION_REFUSED`: ask the user to check that ExtraBrain is open and CLI access is on. If `EXTRABRAIN_PORT` is set, check that it matches the app.
-- `REQUEST_TIMEOUT`: retry a read once, then tell the user ExtraBrain took too long to respond.
+- `REQUEST_TIMEOUT`: retry once only when `error.retryable` is true (older CLIs: only a read), then tell the user ExtraBrain took too long to respond. For a change, check whether it went through instead of retrying.
 - `CONNECTION_FAILED`: tell the user ExtraBrain could not be reached.
 
 Once connected, continue the original task. Read the whole transcript; short excerpts from other tools are not enough. Never repeat a change automatically: check whether it went through, then follow the command's resume and retry rules.

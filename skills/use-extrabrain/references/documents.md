@@ -10,6 +10,7 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 | --- | --- |
 | `documents import`, `resume`, `status` | `documentImport` |
 | `documents list` | `documentMetadata` |
+| `documents groups` | `documentGroups` |
 | `documents search` | `indexedSearch` |
 | `documents text` | `extractedText` |
 | `documents export` | `originalExport` |
@@ -88,14 +89,15 @@ Do not retry automatically with a newer revision.
 | Exit code | Response |
 | --- | --- |
 | `0` | Successful command; inspect its data and verify mutations. |
-| `1` | Read the failure message and resolve its cause before retrying. |
-| `2` | Check `extrabrain --help` and correct the arguments. |
+| `1` | Read `error.message` and `error.hint` (older CLIs: the message) and resolve the cause before retrying. `UNEXPECTED_ERROR` is a CLI failure; report it with the command you ran. |
+| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. |
 | `3` | Connection unavailable. Follow SKILL.md connection recovery; distinguish host permission denial from app/CLI-access/port problems. |
 | `4` | The app or CLI predates URL-only access. Have the user update both. |
-| `5` | Refresh metadata/status and resolve the reported conflict before retrying. |
+| `5` | Refresh metadata/status and resolve the reported conflict before retrying. For `REVISION_CONFLICT` on delete, list documents again and confirm the changed document with the user; never retry automatically. For `GENERATION_CONFLICT`, use the current `indexGeneration` (`error.details.currentGeneration`). |
 | `6` | Inspect every file result; resume only the same import intent. |
 | `7` | The CLI could not use protected storage: the macOS Keychain, or on Windows the DPAPI-protected credential file under `%LOCALAPPDATA%\ExtraBrain`. Have the user restore access to it. |
-| `8` | The API, capability, document, text, or original may be unavailable. Follow the specific error. |
+| `8` | The app's API version or a required capability is unsupported (`UNSUPPORTED_API_VERSION`, `UNSUPPORTED_CAPABILITY`). Have the user update the app. Older CLIs also used exit `8` for missing items: if the type is `NOT_FOUND`, `TEXT_UNAVAILABLE` or `ORIGINAL_UNAVAILABLE`, or the message says not found, handle it as exit `9`. |
+| `9` | The document, its extracted text (`TEXT_UNAVAILABLE`), its original (`ORIGINAL_UNAVAILABLE`), the group or the import batch is not available. List documents again for current IDs and report what is missing. Do not ask the user to update the app. |
 
 The CLI connects to `127.0.0.1:37373` by default. Set `EXTRABRAIN_PORT` only when the app is
 configured to use another local port. The CLI does not start the app. While CLI access is off, the app

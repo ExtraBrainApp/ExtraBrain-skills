@@ -30,6 +30,15 @@ const runWithFakeCli = (skill, body) => {
 const failingCli = (status, payload) =>
   `console.log(${JSON.stringify(JSON.stringify({ code: status, ...payload }))});process.exit(${status})`
 
+// The error envelope of CLIs with the error contract: the top-level message ends with the hint,
+// and `data.error` stays as an alias of `error.type`.
+const contractCli = (status, { type, message, hint = null, retryable = false, details = null }) =>
+  failingCli(status, {
+    data: { error: type, details },
+    error: { type, message, hint, retryable, details },
+    message: hint ? `${message}. ${hint}` : message
+  })
+
 const recoverySection = (skill) => {
   const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8')
   const start = text.indexOf(RECOVERY_HEADING)
@@ -70,6 +79,30 @@ for (const skill of scriptSkills) {
       const result = runWithFakeCli(skill, failingCli(status, { data: null, message }))
       assert.equal(result.status, status)
       assert.match(result.stdout, hint)
+    })
+  }
+
+  // Users run older and newer CLIs side by side, so each case is covered for both contracts.
+  for (const [name, cli, status, hint] of [
+    ['exit 9 not found', contractCli(9, { type: 'NOT_FOUND', message: 'Session was not found', hint: 'Run `extrabrain --json sessions list` to get current session IDs.' }), 9, /Run `find`/],
+    ['old exit 8 NOT_FOUND', failingCli(8, { data: { error: 'NOT_FOUND' }, message: 'Session was not found' }), 9, /Run `find`/],
+    ['old exit 8 without a type', failingCli(8, { data: null, message: 'Session not found' }), 9, /Run `find`/],
+    ['old exit 8 version error', failingCli(8, { data: { error: 'UNSUPPORTED_API_VERSION' }, message: 'ExtraBrain does not support session API v1' }), 8, /Update the ExtraBrain app/],
+    ['exit 8 version error', contractCli(8, { type: 'UNSUPPORTED_API_VERSION', message: 'ExtraBrain does not support session API v1', hint: 'Update the ExtraBrain app from https://extrabrain.app; `extrabrain --json capabilities` shows what it supports.' }), 8, /Update the ExtraBrain app; this version/],
+    ['exit 2 usage error with the app closed', contractCli(2, { type: 'UNKNOWN_FLAG', message: "Unknown flag '--limt'", hint: 'Did you mean --limit? Run `extrabrain help sessions`.', details: { suggestion: '--limit' } }), 2, /Unknown flag '--limt'\. Did you mean --limit\?/],
+    ['exit 1 UNEXPECTED_ERROR', contractCli(1, { type: 'UNEXPECTED_ERROR', message: 'EACCES: permission denied', hint: 'If this keeps happening, report it at https://github.com/ExtraBrainApp/ExtraBrain-cli/issues with the command you ran.' }), 1, /EACCES: permission denied\. If this keeps happening, report it/],
+    ['exit 3 REQUEST_TIMEOUT', contractCli(3, { type: 'REQUEST_TIMEOUT', message: 'ExtraBrain did not respond within 30 s', hint: 'Retry once. If it times out again, tell the user ExtraBrain took too long to respond.', retryable: true }), 3, /Could not connect to ExtraBrain \(REQUEST_TIMEOUT\)/],
+    ['exit 3 with the error object', contractCli(3, { type: 'CONNECTION_REFUSED', message: 'Could not connect to ExtraBrain', hint: 'If EXTRABRAIN_PORT is set, check that it matches the app.' }), 3, /Could not connect to ExtraBrain \(CONNECTION_REFUSED\)/],
+    ['exit 5 SNAPSHOT_CONFLICT', contractCli(5, { type: 'SNAPSHOT_CONFLICT', message: 'Session data changed', hint: 'The session data changed during the read. Start again from the first page.' }), 5, /busy with other reads/]
+  ]) {
+    test(`${skill}: explains ${name}`, () => {
+      const result = runWithFakeCli(skill, cli)
+      assert.equal(result.status, status)
+      assert.match(result.stdout, hint)
+      // One next step only: where the script gives its own hint, the CLI's is left out.
+      assert.doesNotMatch(result.stdout, /sessions list`|Retry once|EXTRABRAIN_PORT|Start again from the first page/)
+      assert.doesNotMatch(result.stdout, /\.\./)
+      if (status !== 8) assert.doesNotMatch(result.stdout, /Update the ExtraBrain app/)
     })
   }
 
