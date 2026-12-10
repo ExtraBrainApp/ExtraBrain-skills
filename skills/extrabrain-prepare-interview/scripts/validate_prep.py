@@ -69,13 +69,29 @@ def check_ordered_sections(name, sections, required, errors):
         errors.append(f"{name}: Sources must be the last section")
 
 
+def listed_sources(sources):
+    """Numbers of the sources listed as `[S1] ...`, `- [S1] ...`, `1. [S1] ...` or `1. ...`."""
+    listed = set()
+    for line in sources.splitlines():
+        match = re.match(r"\s*(?:[-*]\s*|(\d+)\.\s+)?(?:\[S(\d+)\])?", line)
+        number = match.group(2) or match.group(1)
+        if number:
+            listed.add(int(number))
+    return listed
+
+
+def cited_sources(text):
+    """Numbers cited as `[S1]` or `[S1, S2]`. A bare `S3` (as in Amazon S3) is not a citation."""
+    groups = re.findall(r"\[(S\d+(?:\s*,\s*S\d+)*)\]", text)
+    return {int(number) for group in groups for number in re.findall(r"\d+", group)}
+
+
 def check_citations(name, text, errors):
     sources = section_body(split_sections(text), "Sources")
-    defined = set(re.findall(r"^\s*(?:[-*]|\d+\.)?\s*\[S(\d+)\]", sources, flags=re.M))
     if not re.search(r"https?://|User-provided material", sources):
         errors.append(f"{name}: Sources needs URLs or the line 'User-provided material'")
     body_text = text.replace(sources, "")
-    for number in sorted(set(re.findall(r"\[S(\d+)\]", body_text)) - defined, key=int):
+    for number in sorted(cited_sources(body_text) - listed_sources(sources)):
         errors.append(f"{name}: [S{number}] is cited but not listed in Sources")
 
 

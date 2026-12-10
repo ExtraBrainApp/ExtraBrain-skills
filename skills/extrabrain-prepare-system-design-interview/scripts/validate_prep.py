@@ -68,16 +68,31 @@ def fenced_blocks(body, language=None):
             if language is None or lang == language]
 
 
+def listed_sources(sources):
+    """Numbers of the sources listed as `[S1] ...`, `- [S1] ...`, `1. [S1] ...` or `1. ...`."""
+    listed = set()
+    for line in sources.splitlines():
+        match = re.match(r"\s*(?:[-*]\s*|(\d+)\.\s+)?(?:\[S(\d+)\])?", line)
+        number = match.group(2) or match.group(1)
+        if number:
+            listed.add(int(number))
+    return listed
+
+
+def cited_sources(text):
+    """Numbers cited as `[S1]` or `[S1, S2]`. A bare `S3` (as in Amazon S3) is not a citation."""
+    groups = re.findall(r"\[(S\d+(?:\s*,\s*S\d+)*)\]", text)
+    return {int(number) for group in groups for number in re.findall(r"\d+", group)}
+
+
 def check_citations(name, text, errors):
-    sections = dict(split_sections(text))
-    sources = next((body for heading, body in sections.items()
+    sources = next((body for heading, body in split_sections(text)
                     if re.sub(r"^\d+\.\s*", "", heading).startswith("Sources")), "")
-    defined = set(re.findall(r"^\s*-?\s*\[S(\d+)\]", sources, flags=re.M))
     if not re.search(r"https?://", sources):
         errors.append(f"{name}: Sources section has no URLs")
     body_text = text.replace(sources, "")
-    for number in sorted(set(re.findall(r"\bS(\d+)\b", body_text)) - defined, key=int):
-        errors.append(f"{name}: S{number} is cited but not listed in Sources")
+    for number in sorted(cited_sources(body_text) - listed_sources(sources)):
+        errors.append(f"{name}: [S{number}] is cited but not listed in Sources")
 
 
 def check_ordered_sections(name, text, required, errors, numbered):
@@ -188,16 +203,21 @@ def check_blocks(name, text, errors):
                           f"'{block.strip()[:60]}...'; split it for retrieval")
 
 
-def check_brief(path, company, errors):
+def check_brief(path, errors):
+    """Check the company brief and return the company name from its first line."""
     name = path.name
     text = path.read_text(encoding="utf-8")
-    if not text.startswith(f"# {company}:"):
-        errors.append(f"{name}: first line must be '# {company}: ...'")
+    first = text.splitlines()[0] if text else ""
+    match = re.match(r"# ([^:]+?)\s*:", first)
+    if not match:
+        errors.append(f"{name}: first line must be '# <Company>: ...'")
     sections = check_ordered_sections(name, text, BRIEF_SECTIONS, errors, numbered=False)
     problems = section_body(sections, "The five practice problems")
     if len(re.findall(r"^\s*\d+\.", problems, flags=re.M)) != 5:
         errors.append(f"{name}: list exactly five numbered practice problems")
     check_citations(name, text, errors)
+    check_blocks(name, text, errors)
+    return match.group(1).strip() if match else ""
 
 
 def main():
@@ -207,6 +227,9 @@ def main():
         print(__doc__.strip())
         return 2
     directory = Path(sys.argv[1])
+    if not directory.is_dir():
+        print(f"FAIL: {directory} is not a directory")
+        return 1
     errors = []
     files = sorted(p for p in directory.iterdir() if p.is_file())
     briefs = [p for p in files if re.match(r"00-[a-z0-9-]+-company-brief\.md$", p.name)]
@@ -220,13 +243,11 @@ def main():
         errors.append(f"unexpected files: {', '.join(extra)}")
     company = ""
     if briefs:
-        first = briefs[0].read_text(encoding="utf-8").splitlines()[0]
-        company = first[2:].split(":")[0].strip() if first.startswith("# ") else ""
+        company = check_brief(briefs[0], errors)
         slug = briefs[0].name[3:-len("-company-brief.md")]
         for problem in problems:
             if not problem.name[3:].startswith(f"{slug}-"):
                 errors.append(f"{problem.name}: file name must start with 0N-{slug}-")
-        check_brief(briefs[0], company, errors)
     for path in files:
         if path.stat().st_size > MAX_FILE_BYTES:
             errors.append(f"{path.name}: larger than 10 MiB")
