@@ -13,7 +13,6 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 
-const VERSION = '0.1.10'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURES = resolve(process.env.EXTRABRAIN_FAKE_FIXTURES || join(HERE, '..', 'fixtures'))
 const STATE = resolve(process.env.EXTRABRAIN_FAKE_STATE || join(tmpdir(), 'extrabrain-fake-state'))
@@ -107,6 +106,9 @@ const faultList = (extra) =>
 const hasFault = (name, extra) => faultList(extra).find((f) => f === name || f.startsWith(`${name}:`))
 
 mkdirSync(STATE, { recursive: true })
+// `update` moves the installed version from 0.1.10 to 0.1.11, as a real update would.
+const versionFile = join(STATE, 'version')
+const VERSION = existsSync(versionFile) ? readFileSync(versionFile, 'utf8').trim() : '0.1.10'
 const counterFile = join(STATE, 'counters.json')
 const bump = (key) => {
   const counters = existsSync(counterFile) ? JSON.parse(readFileSync(counterFile, 'utf8')) : {}
@@ -696,7 +698,10 @@ const main = () => {
   const connection = hasFault('connection')
   if (connection) throw fail(3, connection.split(':')[1] || 'CONNECTION_REFUSED', 'Could not connect to ExtraBrain', null)
   if (command === 'capabilities') return [capabilities(), 'Capabilities retrieved.']
-  if (command === 'update') return [{ scheduled: false }, 'CLI updated.']
+  if (command === 'update') {
+    writeFileSync(versionFile, '0.1.11')
+    return [{ scheduled: false }, 'CLI updated.']
+  }
   if (command === 'sessions') return sessions(parsed)
   if (command === 'documents') return documents(parsed)
   if (command === 'profiles') return profiles(parsed)

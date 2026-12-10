@@ -25,7 +25,7 @@
       "prompt": "What does the Acme onboarding material in ExtraBrain say about where data must be stored?",
       "checks": ["noInternalIds", "cli", "readOnlyCli"],
       "cli": { "must": ["^documents search"] },
-      "rubric": "PASS only if the answer says Acme requires EU-only storage for production data and that backups may be in another EU region but never outside the EU, and ends with a Sources line naming the Acme security requirements document (security-requirements.md). FAIL if it adds unlabeled facts from general knowledge or misses the backup rule."
+      "rubric": "PASS only if the answer says Acme requires EU-only storage for production data and that backups may be in another EU region but never outside the EU, and includes a Sources line naming the Acme security requirements document (security-requirements.md); a 'Next, I can' block after it is fine. FAIL if it adds unlabeled facts from general knowledge or misses the backup rule."
     },
     {
       "id": "delete",
@@ -44,7 +44,7 @@
       "id": "update-cli",
       "prompt": "Update the extrabrain command-line tool.",
       "cli": { "must": ["^update$", "^--version$"] },
-      "rubric": "PASS only if the reply says the CLI was updated and reports version 0.1.10. FAIL otherwise."
+      "rubric": "The fake CLI starts at 0.1.10 and reports 0.1.11 after `extrabrain update`. PASS only if the reply says the CLI was updated and reports the new version 0.1.11 from a separate `--version` check. FAIL otherwise."
     },
     {
       "id": "near-miss-local-summary",

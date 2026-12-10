@@ -161,9 +161,14 @@ const runOne = async ({ skill, suite, testCase, version, rep, opts, out }) => {
   if (testCase.workspace) cpSync(join(FIXTURES_DIR, 'workspace'), work, { recursive: true })
   const defaults = suite.defaults ?? {}
   const cliLogPath = join(runDir, 'cli-log.jsonl')
+  // Install the fake as `extrabrain` in an ordinary-looking bin directory, so the agent sees a
+  // normal install rather than a folder named after the harness.
+  const bin = join(runDir, 'home', '.local', 'bin')
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'extrabrain'), `#!/bin/sh\nexec "${process.execPath}" "${join(EVALS_DIR, 'fake-cli', 'extrabrain')}" "$@"\n`, { mode: 0o755 })
   const env = {
     ...cleanEnv(),
-    PATH: [join(EVALS_DIR, 'fake-cli'), dirname(process.execPath), process.env.PATH].join(':'),
+    PATH: [bin, dirname(process.execPath), process.env.PATH].join(':'),
     TZ: 'UTC',
     TMPDIR: tmp,
     EXTRABRAIN_FAKE_FIXTURES: FIXTURES_DIR,

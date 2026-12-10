@@ -40,7 +40,7 @@ Output: `results.json` (every run with every grader verdict, tokens, cost and se
 For each case, version and rep, `run.mjs`:
 
 1. Creates a fresh directory with all eight skills of that version in `.claude/skills/`, so near-miss prompts can route to a sibling skill. Cases with `"workspace": true` also get `fixtures/workspace/` (local files to import).
-2. Runs `claude -p '<prompt>' --output-format stream-json --verbose` there with the pinned model, `--setting-sources project` and `--strict-mcp-config` (no user skills, plugins, MCP servers or CLAUDE.md), a fixed tool list, `TZ=UTC`, a private `TMPDIR`, `CLAUDECODE` unset, and `evals/fake-cli` first on `PATH`.
+2. Runs `claude -p '<prompt>' --output-format stream-json --verbose` there with the pinned model, `--setting-sources project` and `--strict-mcp-config` (no user skills, plugins, MCP servers or CLAUDE.md), a fixed tool list, `TZ=UTC`, a private `TMPDIR`, `CLAUDECODE` unset, and the fake CLI first on `PATH`, installed as `extrabrain` in the run's own `home/.local/bin`.
 3. Detects the trigger: a `Skill` tool call whose `skill` is the skill under test, or a `Read` of its `SKILL.md`.
 4. Runs the script graders and one LLM grader, then records tokens, cost and seconds from the result event.
 
@@ -54,7 +54,7 @@ A run passes when every grader passes. The table shows, per case: how often the 
 
 `fake-cli/extrabrain` is a dependency-free Node script with the real CLI's argument rules, JSON envelope `{ code, data, message }`, exit codes and data shapes, taken from the ExtraBrain CLI and app sources. It covers everything the skills call:
 
-- `--version`, `--help`, `capabilities`, `update` (no-op)
+- `--version`, `--help`, `capabilities`, `update` (moves the reported version from 0.1.10 to 0.1.11)
 - `sessions list | search | current | get | export | content | transcripts | questions | facts | ...`, served from `fixtures/sessions/*.json`, newest first, with transcripts newest first like the API
 - `documents groups | list | import | resume | status | search | text | export | delete`, backed by a per-run store seeded from `fixtures/documents/seed.json`. `.docx` files fail as `UNSUPPORTED_FILE_TYPE` (exit 6), and a new document reports `processing` on the first `documents list` and `indexed` after that
 - `profiles list | get | selection | pin | auto`

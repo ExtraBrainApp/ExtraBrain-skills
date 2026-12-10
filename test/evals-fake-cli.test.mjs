@@ -167,6 +167,7 @@ test('profiles: pin, selection and auto', withSandbox(null, ({ cli }) => {
   assert.deepEqual(cli('--json', 'profiles', 'selection').body.data.selection.pinned, { kind: 'system', id: 'system_design' })
   assert.equal(cli('--json', 'profiles', 'auto').body.data.selection.mode, 'auto')
   assert.equal(cli('--json', 'update').status, 0)
+  assert.equal(cli('--version').stdout.trim(), '0.1.11')
 }))
 
 // ---- fixtures and cases -------------------------------------------------------------------
