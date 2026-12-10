@@ -285,3 +285,24 @@ for (const [name, status, body] of [
     assert.deepEqual(result.calls, ['capabilities', 'sessions get missing'])
   })
 }
+
+// A typed not-found during the export must not be mistaken for a snapshot conflict and retried.
+test('read does not retry an export that fails as not found, even when the message mentions a snapshot', () => {
+  const body = {
+    code: 9,
+    data: { error: 'NOT_FOUND', details: null },
+    error: { type: 'NOT_FOUND', message: 'Snapshot was not found', hint: null, retryable: false, details: null },
+    message: 'Snapshot was not found'
+  }
+  const replies = { 'sessions export': { stdout: JSON.stringify(body), status: 9 } }
+  const result = run({ meta: META, replies }, ['read', 's1'])
+  assert.equal(result.status, 9)
+  assert.match(result.stdout, /failed \(exit 9\): Snapshot was not found\. Run `find` to list sessions and their ids\.\n$/)
+  assert.equal(result.calls.filter((call) => call.startsWith('sessions export')).length, 1)
+})
+
+test('read still retries an older CLI\'s untyped snapshot conflict', () => {
+  const result = run({ meta: META, files: files(), conflicts: 1 }, ['read', 's1'])
+  assert.equal(result.status, 0)
+  assert.equal(result.calls.filter((call) => call.startsWith('sessions export')).length, 2)
+})

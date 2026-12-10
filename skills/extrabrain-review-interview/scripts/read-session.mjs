@@ -26,8 +26,11 @@ const fail = (message, code = 1) => {
 const errorType = (body) => body.error?.type ?? body.data?.error
 const NOT_FOUND = new Set(['NOT_FOUND', 'TEXT_UNAVAILABLE', 'ORIGINAL_UNAVAILABLE', 'REPRESENTATION_UNAVAILABLE'])
 
-const isSnapshotConflict = (status, body) =>
-  errorType(body) === 'SNAPSHOT_CONFLICT' || status === 5 || /snapshot/i.test(body.message ?? '')
+// The type decides when there is one; the exit code and the text are only for untyped replies.
+const isSnapshotConflict = (status, body) => {
+  const type = errorType(body)
+  return type ? type === 'SNAPSHOT_CONFLICT' : status === 5 || /snapshot/i.test(body.message ?? '')
+}
 
 // Exit 9 is not found. Older CLIs used exit 8 for it too, and the oldest sent no type at all.
 const isNotFound = (status, body) => {
