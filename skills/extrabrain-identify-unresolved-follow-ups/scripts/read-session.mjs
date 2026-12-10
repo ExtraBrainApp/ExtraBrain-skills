@@ -55,10 +55,14 @@ const cli = (args, { retryConflict = false } = {}) => {
   } catch {
     fail(`extrabrain returned no JSON (exit ${result.status}): ${(result.stderr || result.stdout).trim()}`)
   }
+  if (!body || typeof body !== 'object') {
+    fail(`extrabrain returned an unexpected reply (exit ${result.status}): ${result.stdout.trim()}`)
+  }
   if (result.status !== 0 || body.code !== 0) {
-    if (retryConflict && isSnapshotConflict(result.status, body.message)) return null
-    const hint = errorHint(result.status, body)
-    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status}): ${body.message.replace(/\.$/, '')}.${hint}`, result.status || 1)
+    const message = typeof body.message === 'string' ? body.message.trim().replace(/\.$/, '') : ''
+    if (retryConflict && isSnapshotConflict(result.status, message)) return null
+    const hint = errorHint(result.status, { ...body, message })
+    fail(`extrabrain ${args.join(' ')} failed (exit ${result.status})${message ? `: ${message}` : ''}.${hint}`, result.status || 1)
   }
   return body.data
 }
@@ -72,19 +76,22 @@ const preflight = () => {
 
 const pad = (n) => String(n).padStart(2, '0')
 const clock = (ms) => {
+  if (!Number.isFinite(ms)) return '--:--'
   const s = Math.max(0, Math.floor(ms / 1000))
   const h = Math.floor(s / 3600)
   return h ? `${h}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
-const date = (unix) =>
-  new Date(unix * 1000).toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+// Built by hand rather than with toLocaleString, whose output depends on the ICU build. The time
+// is in the zone of this machine (or TZ), and the offset makes it unambiguous for the agent.
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const date = (unix) => {
+  if (!Number.isFinite(unix)) return 'date unknown'
+  const d = new Date(unix * 1000)
+  const offset = -d.getTimezoneOffset()
+  const zone = `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone}`
+}
 const minutes = (meta) =>
   meta.endedAt && meta.endedAt > meta.startedAt ? `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min` : 'length unknown'
 const summaryLine = (s) =>
@@ -142,17 +149,29 @@ const read = (sessionId, pageNumber) => {
       }
       return typeof value === 'string' ? value : ''
     }
-    const offset = (row) =>
-      row.startTimeMs ?? Math.max(0, ((row.createdAt ?? meta.startedAt) - meta.startedAt) * 1000)
+    const transcript = readJsonl(join(dir, 'transcripts.jsonl'))
+    const questions = readJsonl(join(dir, 'questions.jsonl'))
+    // Without a start time (a session still recording), count from the earliest record instead.
+    const created = [...transcript, ...questions].map((r) => r.createdAt).filter(Number.isFinite)
+    const base = Number.isFinite(meta.startedAt) ? meta.startedAt : created.length ? Math.min(...created) : NaN
+    // Milliseconds from the start, or NaN when unknown; clock() prints NaN as --:--.
+    const sinceStart = (createdAt) => (Number.isFinite(createdAt) ? Math.max(0, (createdAt - base) * 1000) : NaN)
+    const offset = (row) => (Number.isFinite(row.startTimeMs) ? row.startTimeMs : sinceStart(row.createdAt))
+    // Rows without a time go last; the sort is stable, so ties keep their oldest-first order.
+    const byTime = (key) => (a, b) => {
+      const [x, y] = [key(a), key(b)].map((v) => (Number.isFinite(v) ? v : Infinity))
+      return x === y ? 0 : x - y
+    }
     // The API returns newest first; reading needs oldest first.
-    const rows = readJsonl(join(dir, 'transcripts.jsonl'))
+    const rows = transcript
+      .toReversed()
       .map((row) => ({
         at: offset(row),
         who: row.audioSource === 'microphone' ? 'You' : row.speaker || 'Other',
         text: text(row.content).replace(/\s+/g, ' ').trim()
       }))
       .filter((row) => row.text)
-      .sort((a, b) => a.at - b.at)
+      .sort(byTime((row) => row.at))
     const turns = []
     for (const row of rows) {
       const last = turns.at(-1)
@@ -172,11 +191,10 @@ const read = (sessionId, pageNumber) => {
       `Complete export: ${manifest.retrieval?.complete === false ? 'NO, some records were unavailable' : 'yes'}`
     ].filter(Boolean)
     const extras = []
-    const questions = readJsonl(join(dir, 'questions.jsonl'))
     if (questions.length) {
       extras.push('', 'Questions the app detected (oldest first):')
-      for (const q of questions.sort((a, b) => a.createdAt - b.createdAt))
-        extras.push(`- [${clock((q.createdAt - meta.startedAt) * 1000)}] ${text(q.questionText)}`)
+      for (const q of questions.toReversed().sort(byTime((q) => q.createdAt)))
+        extras.push(`- [${clock(sinceStart(q.createdAt))}] ${text(q.questionText)}`)
     }
     const facts = readJsonl(join(dir, 'facts.jsonl')).filter((f) => f.status !== 'superseded')
     if (facts.length) {
