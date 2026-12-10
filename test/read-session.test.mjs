@@ -237,3 +237,24 @@ test('find shows a session without a start time as date unknown', () => {
   assert.equal(result.status, 0)
   assert.match(result.stdout, /^s2 \| \(untitled\) \| date unknown \| length unknown \| recording$/m)
 })
+
+test('read a session without a start time keeps rows in order with clean times', () => {
+  const { startedAt, endedAt, ...meta } = META
+  const transcript = [
+    { createdAt: STARTED + 70, audioSource: 'system', speaker: 'Dana', content: 'Third.' },
+    { audioSource: 'system', speaker: 'Lee', content: 'No time at all.' },
+    { createdAt: STARTED + 30, audioSource: 'microphone', content: 'Second.' },
+    { createdAt: STARTED + 10, audioSource: 'system', speaker: 'Dana', content: 'First.' }
+  ]
+  const spec = { meta, files: { ...files({ transcript }), 'questions.jsonl': jsonl([{ createdAt: STARTED + 40, questionText: 'q?' }]) } }
+  const result = run(spec, ['read', 's1'])
+  assert.equal(result.stderr, '')
+  assert.equal(result.status, 0)
+  assert.doesNotMatch(result.stdout, /NaN/)
+  assert.match(result.stdout, /^Started: date unknown \(local time\) \| Length: length unknown/m)
+  assert.match(result.stdout, /^- \[00:30\] q\?$/m)
+  assert.match(
+    result.stdout,
+    /\n\[00:00\] Dana: First\.\n\[00:20\] You: Second\.\n\[01:00\] Dana: Third\.\n\[--:--\] Lee: No time at all\.\n--- End/
+  )
+})

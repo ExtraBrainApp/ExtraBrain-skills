@@ -81,8 +81,12 @@ def listed_sources(sources):
 
 
 def cited_sources(text):
-    """Numbers cited as `[S1]` or `[S1, S2]`. A bare `S3` (as in Amazon S3) is not a citation."""
-    groups = re.findall(r"\[(S\d+(?:\s*,\s*S\d+)*)\]", text)
+    """Numbers cited as `[S1]` or `[S1, S2]`.
+
+    A bare `S3` (as in Amazon S3) and a Markdown link such as `[S3](https://...)` are not
+    citations. Other forms such as `[S1-S3]` or `[S1; S2]` are not recognized at all.
+    """
+    groups = re.findall(r"\[(S\d+(?:\s*,\s*S\d+)*)\](?!\()", text)
     return {int(number) for group in groups for number in re.findall(r"\d+", group)}
 
 

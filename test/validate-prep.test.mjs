@@ -149,6 +149,9 @@ for (const [skill, prep, okLine] of [
   test(`${skill}: mentioning Amazon S3 is not a citation`, { skip }, () =>
     passes(prep({ problemExtra: ' Store photos in Amazon S3, as S3 Glacier handles archives.' })))
 
+  test(`${skill}: a Markdown link named like a source is not a citation`, { skip }, () =>
+    passes(prep({ problemExtra: ' Blobs go to [S3](https://aws.amazon.com/s3/) and [S1, S4](https://example.com).' })))
+
   for (const style of ['dashed', 'numbered', 'numberedPlain']) {
     test(`${skill}: a ${style} source list defines its citations`, { skip }, () =>
       passes(prep({ sources: SOURCE_LISTS[style], problemExtra: ' See also [S2].' })))
