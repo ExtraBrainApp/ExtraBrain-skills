@@ -54,7 +54,9 @@ export const usageOf = (events) => {
     costUsd: result.total_cost_usd ?? 0,
     durationSec: (result.duration_ms ?? 0) / 1000,
     turns: result.num_turns ?? 0,
-    error: result.is_error ? (result.subtype ?? 'error') : null
+    error: result.is_error ? (result.api_error ?? result.subtype ?? 'error') : null,
+    // An API failure such as a usage limit or overload says nothing about the skill.
+    apiError: result.api_error ?? null
   }
 }
 

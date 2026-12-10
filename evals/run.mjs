@@ -6,7 +6,7 @@
 //
 // See evals/README.md for the options. This costs money: never run it from the unit tests.
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { EVALS_DIR, FIXTURES_DIR } from './lib/fixtures.mjs'
 import { finalReply, runScriptGraders, triggeredSkills, usageOf } from './lib/graders.mjs'
@@ -154,6 +154,8 @@ const readCliLog = (file) =>
 
 const runOne = async ({ skill, suite, testCase, version, rep, opts, out }) => {
   const runDir = join(out, 'runs', skill, testCase.id, `${version.label}-r${rep}`)
+  // A retried run starts clean: the fake CLI appends to its log and keeps state between calls.
+  rmSync(runDir, { recursive: true, force: true })
   const work = join(runDir, 'work')
   const tmp = join(runDir, 'tmp')
   mkdirSync(join(work, '.claude'), { recursive: true })
@@ -219,6 +221,9 @@ const runOne = async ({ skill, suite, testCase, version, rep, opts, out }) => {
     durationSec: usage.durationSec || (Date.now() - started) / 1000,
     turns: usage.turns,
     error,
+    // Set when Claude or the judge failed for a reason outside the skill, such as a usage limit.
+    // Such runs are not kept in results.json, so the next run with the same --out retries them.
+    infra: usage.apiError ?? (judge?.error ? judge.detail.slice(0, 200) : null) ?? (claude.exitCode !== 0 && !claude.events.length ? 'claude exited' : null),
     runDir
   }
   writeFileSync(join(runDir, 'result.json'), JSON.stringify(result, null, 2))
@@ -256,6 +261,9 @@ const regrade = (resultsFile) => {
 }
 
 // ---- main ---------------------------------------------------------------------------------
+
+/** A run that failed outside the skill (usage limit, API error, judge failure) is retried on resume. */
+const isInfra = (run) => Boolean(run.infra || run.judge?.error)
 
 const pool = async (jobs, limit, worker) => {
   let next = 0
@@ -300,18 +308,32 @@ const main = async () => {
     }
   }
   const results = previous ?? { meta: { started: new Date().toISOString(), model: opts.model, judgeModel: opts.judgeModel, reps: opts.reps, versions }, runs: [] }
+  results.runs = results.runs.filter((r) => !isInfra(r))
   const done = new Set(results.runs.map((r) => `${r.skill}/${r.caseId}/${r.version}/${r.rep}`))
   const todo = jobs.filter((j) => !done.has(`${j.skill}/${j.testCase.id}/${j.version.label}/${j.rep}`))
   process.stderr.write(`${todo.length} runs to do (${jobs.length - todo.length} already in ${resultsFile}), concurrency ${opts.concurrency}\n`)
   let finished = 0
+  let stopped = null
   await pool(todo, opts.concurrency, async (job) => {
+    if (stopped) return
     const result = await runOne(job)
+    finished++
+    if (result.infra) {
+      process.stderr.write(`[${finished}/${todo.length}] ${job.skill} ${job.testCase.id} ${job.version.label} r${job.rep}: not kept, ${result.infra}\n`)
+      // A usage limit fails every later run too, so stop and let a rerun with --out resume.
+      if (/limit/i.test(result.infra)) stopped = result.infra
+      return
+    }
     results.runs.push(result)
     writeFileSync(resultsFile, JSON.stringify(results, null, 2))
-    finished++
     const failed = [...Object.entries(result.graders).filter(([, g]) => !g.pass).map(([n]) => n), ...(result.judge && !result.judge.pass ? ['llm'] : []), ...(result.error ? [result.error] : [])]
     process.stderr.write(`[${finished}/${todo.length}] ${job.skill} ${job.testCase.id} ${job.version.label} r${job.rep}: ${result.pass ? 'PASS' : `FAIL (${failed.join(', ')})`} ${result.durationSec.toFixed(0)}s $${result.costUsd.toFixed(2)}\n`)
   })
+  if (stopped) {
+    writeFileSync(resultsFile, JSON.stringify(results, null, 2))
+    process.stderr.write(`Stopped early (${stopped}). Rerun with --out ${out} to resume.\n`)
+    process.exit(2)
+  }
   results.runs.sort((a, b) => a.skill.localeCompare(b.skill) || a.caseOrder - b.caseOrder || a.version.localeCompare(b.version) || a.rep - b.rep)
   results.finished = new Date().toISOString()
   writeFileSync(resultsFile, JSON.stringify(results, null, 2))
