@@ -2,6 +2,8 @@
 
 Add-ons for your AI assistant (such as Claude Code or Codex) that let it work with [ExtraBrain](https://extrabrain.app). With them, you can ask your assistant in plain language to review a past meeting or interview, pull out your action items, or prepare you for an upcoming interview.
 
+The [ExtraBrain ChatGPT plugin](https://github.com/ExtraBrainApp/ExtraBrain-plugin) packages its own live research and meeting recap skills for ChatGPT and Dot. Its repository includes a synthetic demo and instructions for setting up a separate connection.
+
 ## What is a "skill"?
 
 A skill is a small set of instructions that teaches your AI assistant how to do one specific job. You install it once. After that, you ask for the job in your own words, for example "Check my grammar in my last meeting", and the assistant follows the skill.
