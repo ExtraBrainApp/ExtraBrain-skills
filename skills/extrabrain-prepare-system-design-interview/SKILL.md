@@ -166,10 +166,15 @@ Use `--json` for every CLI command except `--version`; results use the envelope
 `"error": { "type", "message", "hint", "retryable", "details" }`; branch on `error.type` (older CLIs:
 `data.error`) and the exit code, not on the message text. The document API needs no pairing.
 
-1. Run `extrabrain --version`, then `extrabrain --json capabilities`. Confirm `data.apiVersion`
+Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain ...`, as the examples
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-system-design-interview';`, as in
+`$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-system-design-interview'; extrabrain --json capabilities`.
+
+1. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --version`, then `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json capabilities`. Confirm `data.apiVersion`
    is `v1`, `data.available` is true, and `documentImport`, `documentGroups`, and
    `documentMetadata` (needed for `documents list`) are advertised.
-2. Run `extrabrain --json documents groups`. The group name is
+2. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents groups`. The group name is
    `<Company> system design interview`. If that group already exists, ask whether to add this
    new set to it, or import it under a dated name such as
    `<Company> system design interview (YYYY-MM-DD)`. Do not delete older documents unless the
@@ -177,7 +182,7 @@ Use `--json` for every CLI command except `--version`; results use the envelope
 3. Import all six validated files in one batch:
 
    ```sh
-   extrabrain --json documents import --group "<Company> system design interview" -- \
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents import --group "<Company> system design interview" -- \
      "<prep-directory>/00-<company-slug>-company-brief.md" "<prep-directory>/01-<company-slug>-<problem-slug>.md" ...
    ```
 
@@ -185,10 +190,10 @@ Use `--json` for every CLI command except `--version`; results use the envelope
 
 4. Check every file result. Exit code `6` is a partial import: resume with the returned
    resume ID rather than starting a new import; ignore the resume ID when every file succeeded.
-   The import result includes the group ID. Run `extrabrain --json documents status <batch-id>`
-   to confirm transfer, then `extrabrain --json documents list` and filter by that `groupId`. The
+   The import result includes the group ID. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents status <batch-id>`
+   to confirm transfer, then `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents list` and filter by that `groupId`. The
    list comes in pages: while `data.nextCursor` is a non-empty string, run
-   `extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
+   `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
    `nextCursor` is the last page. Stop after 40 pages, when `nextCursor` repeats, or when a
    `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and tell the user that
    the list may be incomplete and that updating the CLI (`extrabrain update`) fixes it. Confirm
@@ -200,7 +205,7 @@ Use `--json` for every CLI command except `--version`; results use the envelope
    `groupId`):
 
    ```sh
-   extrabrain --json documents search --limit 20 "<key term>"
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents search --limit 20 "<key term>"
    ```
 
 If the CLI is missing, a connection failure remains after the recovery steps below (exit code `3`), or a capability is not
@@ -216,12 +221,12 @@ advertises `profileApiVersion` `v1` and `profileSelection`, offer to pin that pr
 interview. It changes the app's profile selection, so ask before running:
 
 ```sh
-extrabrain --json profiles pin system system_design
-extrabrain --json profiles selection
+EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json profiles pin system system_design
+EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json profiles selection
 ```
 
 Confirm the selection reports the `system_design` system profile. Mention that
-`extrabrain --json profiles auto` restores automatic selection after the interview. If the
+the `profiles auto` command restores automatic selection after the interview. If the
 capability is missing, or the pin fails because the profile was not found (exit `9`, or exit `8`
 with type `NOT_FOUND` from older CLIs), tell the user to choose the System Design profile in the
 app; do not ask them to update the app for a missing profile.

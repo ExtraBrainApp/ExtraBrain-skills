@@ -9,12 +9,13 @@ Use the first-party `extrabrain` CLI for reference documents, capability discove
 
 ## Establish the CLI contract
 
-1. Check `extrabrain --version` and `extrabrain --help` for the installed command surface.
+1. Run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` first and note the version; later steps depend on it.
+   Check `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --help` for the installed command surface.
    If the command is missing, use the installation instructions in the
    [ExtraBrain CLI repository](https://github.com/ExtraBrainApp/ExtraBrain-cli). The CLI runs
    on macOS and Windows with the same commands, flags, and `--json` output; on Windows it is
    `extrabrain.exe`, and a newly installed CLI is found only in a new terminal window.
-2. Before document operations, run `extrabrain --json capabilities`. The JSON envelope is
+2. Before document operations, run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json capabilities`. The JSON envelope is
    `{ "code": number, "data": object | null, "message": string }`. On a failure, newer CLIs
    add `"error": { "type", "message", "hint", "retryable", "details" }`; branch on `error.type`
    (older CLIs: `data.error`) and the exit code, not on the message text. On success, confirm
@@ -24,12 +25,17 @@ Use the first-party `extrabrain` CLI for reference documents, capability discove
 3. ExtraBrain must be open with CLI access turned on in Settings > Agent Skills. It needs no
    pairing or token, but your host may need permission to connect to it.
 
+Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain ...`, as the examples
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:use-extrabrain';`, as in
+`$env:EXTRABRAIN_CALLER='skill:use-extrabrain'; extrabrain --json capabilities`.
+
 Use `--json` for command results. The exit code and per-file statuses determine success;
 a partial import is not a completed import.
 
 Newer CLIs reject unknown flags and extra arguments with exit `2` (`UNKNOWN_FLAG`,
 `UNEXPECTED_ARGUMENT`), even while the app is closed. Do not guess flags such as `--yes` or
-`--force`; use `error.details.suggestion` or `extrabrain help documents`. Pass `--dry-run` only
+`--force`; use `error.details.suggestion` or `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain help documents`. Pass `--dry-run` only
 when `extrabrain --version` shows 0.1.14 or newer, comparing each number in turn (0.1.9 and
 0.1.13 are older, 0.2.0 is newer). If you cannot read a version, do not pass it: 0.1.11 to 0.1.13
 reject it with `UNKNOWN_FLAG`, and older CLIs ignore it and really delete.
@@ -89,8 +95,8 @@ Delete: one line naming the document by the delete result's `data.displayName` (
 
 ## Update the CLI
 
-When the user asks to update the CLI, run `extrabrain update`, then check
-`extrabrain --version` as a separate command. On Windows the update finishes just after
+When the user asks to update the CLI, run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain update`, then check
+`EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` as a separate command. On Windows the update finishes just after
 `extrabrain update` exits, so never chain the two in one command. This updates the standalone
 command. Use the app UI for desktop application updates.
 

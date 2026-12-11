@@ -178,10 +178,15 @@ except `--version`; results use the envelope
 `"error": { "type", "message", "hint", "retryable", "details" }`; branch on `error.type` (older CLIs:
 `data.error`) and the exit code, not on the message text. The document API needs no pairing.
 
-1. Run `extrabrain --version`, then `extrabrain --json capabilities`. Confirm `data.apiVersion`
+Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain ...`, as the examples
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-interview';`, as in
+`$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-interview'; extrabrain --json capabilities`.
+
+1. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --version`, then `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json capabilities`. Confirm `data.apiVersion`
    is `v1`, `data.available` is true, and `documentImport`, `documentGroups`, and
    `documentMetadata` (needed for `documents list`) are advertised.
-2. Run `extrabrain --json documents groups`. The group name is
+2. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents groups`. The group name is
    `<Interview title> interview prep`. If that group already exists, ask whether to add this set
    to it or import it under a dated name such as `<Interview title> interview prep (YYYY-MM-DD)`.
    Do not delete older documents unless the user explicitly asks.
@@ -190,7 +195,7 @@ except `--version`; results use the envelope
    the same group:
 
    ```sh
-   extrabrain --json documents import --group "<Interview title> interview prep" -- \
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents import --group "<Interview title> interview prep" -- \
      "<prep-directory>/00-<interview-slug>-brief.md" "<prep-directory>/01-<interview-slug>-<topic-slug>.md" ...
    ```
 
@@ -198,10 +203,10 @@ except `--version`; results use the envelope
 
 4. Check every file result. Exit code `6` is a partial import: resume with the returned resume
    ID rather than starting a new import; ignore the resume ID when every file succeeded. The
-   import result includes the group ID. Run `extrabrain --json documents status <batch-id>` to
-   confirm transfer, then `extrabrain --json documents list` and filter by that `groupId`. The
+   import result includes the group ID. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents status <batch-id>` to
+   confirm transfer, then `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents list` and filter by that `groupId`. The
    list comes in pages: while `data.nextCursor` is a non-empty string, run
-   `extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
+   `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
    `nextCursor` is the last page. Stop after 40 pages, when `nextCursor` repeats, or when a
    `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and tell the user that
    the list may be incomplete and that updating the CLI (`extrabrain update`) fixes it. Confirm
@@ -213,7 +218,7 @@ except `--version`; results use the envelope
    `groupId`):
 
    ```sh
-   extrabrain --json documents search --limit 20 "<key term>"
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 20 "<key term>"
    ```
 
 To add files to the same interview later, import with `--group-id <group-id>`.
@@ -227,17 +232,17 @@ directly.
 
 ExtraBrain profiles search imported documents for each answer, so the group becomes live
 context. When the app advertises `profileApiVersion` `v1`, `profileRead`, and
-`profileSelection`, run `extrabrain --json profiles list` and pick the enabled profile that best
+`profileSelection`, run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles list` and pick the enabled profile that best
 matches the main round, such as `system_design` for a design round, `behavioral` for a
 behavioral round, `hr_screen` for a recruiter screen, or `interview` otherwise. Pinning changes
 the app's profile selection, so ask before running:
 
 ```sh
-extrabrain --json profiles pin system <profile-id>
-extrabrain --json profiles selection
+EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin system <profile-id>
+EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles selection
 ```
 
-Confirm the selection reports that profile. Mention that `extrabrain --json profiles auto`
+Confirm the selection reports that profile. Mention that the `profiles auto` command
 restores automatic selection after the interview. For a loop with several round types, suggest
 pinning the matching profile before each round. If the capability is missing, tell the user to
 choose the profile in the app. If the pin fails because the profile was not found (exit `9`, or
