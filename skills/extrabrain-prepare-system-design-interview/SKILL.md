@@ -189,15 +189,18 @@ Use `--json` for every CLI command except `--version`; results use the envelope
    to confirm transfer, then `extrabrain --json documents list` and filter by that `groupId`. The
    list comes in pages: while `data.nextCursor` is a non-empty string, run
    `extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
-   `nextCursor` is the last page. Confirm each document of the group has `extractionStatus`
-   `indexed`, which means it is ready for search. If any is still `pending` or `processing`,
-   list again a few times over about a minute. Report a `failed` or
-   still-pending document by name, with its `extractionError`.
+   `nextCursor` is the last page. Stop after 40 pages, when `nextCursor` repeats, or when a
+   `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and tell the user that
+   the list may be incomplete and that updating the CLI (`extrabrain update`) fixes it. Confirm
+   each document of the group has `extractionStatus` `indexed`, which means it is ready for
+   search. If any is still `pending` or `processing`, list again a few times over about a minute.
+   Report a `failed` or still-pending document by name, with its `extractionError`.
 5. When `indexedSearch` is advertised, search for a key term from the first problem and
-   confirm a result has the new group's `groupId`:
+   confirm a result's `documentId` is one of the group's documents from step 4 (results have no
+   `groupId`):
 
    ```sh
-   extrabrain --json documents search --limit 10 "<key term>"
+   extrabrain --json documents search --limit 20 "<key term>"
    ```
 
 If the CLI is missing, a connection failure remains after the recovery steps below (exit code `3`), or a capability is not

@@ -15,6 +15,8 @@ const markdownFiles = (dir) =>
     return entry.name.endsWith('.md') ? [path] : []
   })
 
+const MAX_LIST_PAGES = 40
+
 const field = (frontmatter, name) => frontmatter.match(new RegExp(`^${name}: *(.+)$`, 'm'))?.[1].trim()
 
 test('the repository has skills to validate', () => {
@@ -45,6 +47,31 @@ for (const skill of skills) {
       if (!text.includes('extrabrain --json documents list')) continue
       assert.ok(text.includes('extrabrain --json documents list --cursor <nextCursor>'), `${file} does not page documents list`)
       assert.ok(text.includes('missing or null `nextCursor` is the last page'), `${file} does not say when paging ends`)
+      // An app-side nextCursor on an old CLI fails with UNKNOWN_FLAG (v0.1.11+) or repeats forever (older).
+      assert.ok(text.includes(`Stop after ${MAX_LIST_PAGES} pages`), `${file} does not cap the number of pages`)
+      assert.ok(text.includes('when `nextCursor` repeats'), `${file} does not stop on a repeated cursor`)
+      assert.ok(text.includes('fails with `UNKNOWN_FLAG`'), `${file} does not stop when --cursor is rejected`)
+    }
+  })
+
+  test(`${skill}: documents search and text stay within the CLI caps`, () => {
+    // The CLI rejects search --limit above 20 and text --max-chars above 50000 with exit 2.
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      const text = readFileSync(file, 'utf8').replace(/\\\n/g, ' ')
+      for (const [line] of text.matchAll(/^.*documents (search|text) .*$/gm)) {
+        const limit = line.match(/documents search .*--limit (\d+)/)?.[1]
+        if (limit !== undefined) assert.ok(Number(limit) <= 20, `${file}: search --limit ${limit} is above 20`)
+        const maxChars = line.match(/documents text .*--max-chars (\d+)/)?.[1]
+        if (maxChars !== undefined) assert.ok(Number(maxChars) <= 50000, `${file}: text --max-chars ${maxChars} is above 50000`)
+      }
+    }
+  })
+
+  test(`${skill}: search results are matched by documentId, not groupId`, () => {
+    // Search results have documentId and documentName but no groupId.
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      const text = readFileSync(file, 'utf8').replace(/\s+/g, ' ')
+      assert.ok(!/result (has|with) the new group's `groupId`/.test(text), `${file} expects a groupId on search results`)
     }
   })
 }

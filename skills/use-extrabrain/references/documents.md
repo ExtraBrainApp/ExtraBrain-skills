@@ -20,8 +20,11 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 
 `extrabrain --json documents list` returns one page of `data.documents`. While `data.nextCursor`
 is a non-empty string, run `extrabrain --json documents list --cursor <nextCursor>` and add that
-page. A missing or null `nextCursor` is the last page. Every `documents list` below means this
-loop: read every page before you conclude that a document is absent or a group is complete.
+page. A missing or null `nextCursor` is the last page. Stop after 40 pages, when `nextCursor`
+repeats, or when a `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and
+tell the user that the list may be incomplete and that updating the CLI (`extrabrain update`)
+fixes it. Every `documents list` below means this loop: read every page before you conclude that
+a document is absent or a group is complete.
 
 ## Import and verify
 
