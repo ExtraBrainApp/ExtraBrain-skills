@@ -86,8 +86,8 @@ extracted text.
 ## Delete one document
 
 Delete only when the user explicitly requests it. List documents to identify the target and
-read its current `revision`. When the `extrabrain --version` you already ran shows 0.1.14 or
-newer, preview the delete first; it changes nothing:
+read its current `revision`. Only when `extrabrain --version` shows 0.1.14 or newer (see
+SKILL.md), preview the delete first; it changes nothing:
 
 ```sh
 extrabrain --json documents delete --dry-run --revision <revision> <document-id>

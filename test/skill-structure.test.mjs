@@ -74,6 +74,10 @@ for (const skill of skills) {
       if (!text.includes('--dry-run')) continue
       assert.ok(text.includes('0.1.14 or newer'), `${file} uses --dry-run without the 0.1.14 version check`)
       assert.ok(text.includes('older CLIs ignore it and really delete'), `${file} does not warn that older CLIs ignore --dry-run`)
+      if (!file.endsWith('SKILL.md')) continue
+      // A string compare reads 0.1.9 as newer than 0.1.14, and 0.1.9 really deletes on --dry-run.
+      assert.ok(text.includes('comparing each number in turn (0.1.9 and 0.1.13 are older'), `${file} does not say to compare the version number by number`)
+      assert.ok(text.includes('If you cannot read a version, do not pass it'), `${file} does not skip --dry-run without a readable version`)
     }
   })
 
