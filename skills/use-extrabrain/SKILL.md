@@ -28,8 +28,11 @@ Use `--json` for command results. The exit code and per-file statuses determine 
 a partial import is not a completed import.
 
 Newer CLIs reject unknown flags and extra arguments with exit `2` (`UNKNOWN_FLAG`,
-`UNEXPECTED_ARGUMENT`), even while the app is closed. Do not guess flags such as `--yes`,
-`--dry-run` or `--force`; use `error.details.suggestion` or `extrabrain help documents`.
+`UNEXPECTED_ARGUMENT`), even while the app is closed. Do not guess flags such as `--yes` or
+`--force`; use `error.details.suggestion` or `extrabrain help documents`. Pass `--dry-run` only
+when `extrabrain --version` shows 0.1.14 or newer, comparing each number in turn (0.1.9 and
+0.1.13 are older, 0.2.0 is newer). If you cannot read a version, do not pass it: 0.1.11 to 0.1.13
+reject it with `UNKNOWN_FLAG`, and older CLIs ignore it and really delete.
 
 ## Work with documents
 
@@ -42,7 +45,8 @@ Newer CLIs reject unknown flags and extra arguments with exit `2` (`UNKNOWN_FLAG
 - After an import, check its per-file results and batch/item status, then verify document
   metadata and indexing status. After deletion, verify the document is absent from the list.
 - Delete only with explicit user intent, one known document ID, and its current revision.
-  On a revision conflict, reread metadata and confirm the changed target before retrying.
+  On CLI 0.1.14 or newer, preview the delete with `--dry-run` first. On a revision conflict,
+  reread metadata and confirm the changed target before retrying.
 - Let the CLI manage import and deletion retry identifiers. Resume only with the returned
   resume ID for the same unchanged source files and import intent.
 
@@ -81,7 +85,7 @@ Next, I can:
 
 Questions about documents: answer first in a few bullets. Then add one line, `Sources: <document name> (<file name>), ...`. Say plainly when the documents do not contain the answer. Do not fill the gap from general knowledge without labeling it.
 
-Delete: one line naming the document. Confirm it is gone from the list, and add that the user's own file on disk was not touched.
+Delete: one line naming the document by the delete result's `data.displayName` (older CLIs: its name from the list). Confirm it is gone from the list, and add that the user's own file on disk was not touched.
 
 ## Update the CLI
 

@@ -67,6 +67,20 @@ for (const skill of skills) {
     }
   })
 
+  test(`${skill}: --dry-run is passed only to CLI 0.1.14 or newer`, () => {
+    // 0.1.11 to 0.1.13 reject --dry-run with UNKNOWN_FLAG, and older CLIs ignore it and really delete.
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      const text = readFileSync(file, 'utf8').replace(/\s+/g, ' ')
+      if (!text.includes('--dry-run')) continue
+      assert.ok(text.includes('0.1.14 or newer'), `${file} uses --dry-run without the 0.1.14 version check`)
+      assert.ok(text.includes('older CLIs ignore it and really delete'), `${file} does not warn that older CLIs ignore --dry-run`)
+      if (!file.endsWith('SKILL.md')) continue
+      // A string compare reads 0.1.9 as newer than 0.1.14, and 0.1.9 really deletes on --dry-run.
+      assert.ok(text.includes('comparing each number in turn (0.1.9 and 0.1.13 are older'), `${file} does not say to compare the version number by number`)
+      assert.ok(text.includes('If you cannot read a version, do not pass it'), `${file} does not skip --dry-run without a readable version`)
+    }
+  })
+
   test(`${skill}: search results are matched by documentId, not groupId`, () => {
     // Search results have documentId and documentName but no groupId.
     for (const file of markdownFiles(`skills/${skill}`)) {

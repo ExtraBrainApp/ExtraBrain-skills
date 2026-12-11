@@ -14,7 +14,7 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 | `documents search` | `indexedSearch` |
 | `documents text` | `extractedText` |
 | `documents export` | `originalExport` |
-| `documents delete` | `revisionSafeDelete` |
+| `documents delete` | `revisionSafeDelete` (CLI 0.1.14 and newer: also `documentMetadata`) |
 
 ## List documents
 
@@ -86,12 +86,24 @@ extracted text.
 ## Delete one document
 
 Delete only when the user explicitly requests it. List documents to identify the target and
-read its current `revision`, then:
+read its current `revision`. Only when `extrabrain --version` shows 0.1.14 or newer (see
+SKILL.md), preview the delete first; it changes nothing:
+
+```sh
+extrabrain --json documents delete --dry-run --revision <revision> <document-id>
+```
+
+If `data.wouldDelete.displayName` is not the document the user asked for, show it to the user
+and ask before deleting. Never pass `--dry-run` to an older CLI: 0.1.11 to 0.1.13 reject it with
+exit 2 `UNKNOWN_FLAG`, and older CLIs ignore it and really delete. Then:
 
 ```sh
 extrabrain --json documents delete --revision <revision> <document-id>
 extrabrain --json documents list
 ```
+
+Name the deleted document by `data.displayName` from the delete result. Older CLIs do not return
+it; use the name from the list instead of reading the document again.
 
 On a conflict, refresh metadata and ask the user to confirm deletion of the changed document.
 Do not retry automatically with a newer revision.
