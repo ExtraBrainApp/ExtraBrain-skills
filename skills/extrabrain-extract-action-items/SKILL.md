@@ -104,9 +104,12 @@ Next, I can:
 On exit `3`, check `error.type` (older CLIs: `data.error`):
 
 - `LOCAL_ACCESS_BLOCKED`: your host blocked the connection. Ask for permission the way your host normally does (in Codex, escalate the command), then retry the same read-only command once. Stop if permission is denied or unavailable.
+- `APP_NOT_RUNNING`: ask the user to open the ExtraBrain app.
 - `CLI_ACCESS_DISABLED`: ask the user to turn on CLI access in ExtraBrain under Settings > Agent Skills.
-- `CONNECTION_REFUSED`: ask the user to check that ExtraBrain is open and CLI access is on. If `EXTRABRAIN_PORT` is set, check that it matches the app.
+- `CONNECTION_REFUSED`: the CLI could not tell why. Ask the user to check that ExtraBrain is open and CLI access is on. If `EXTRABRAIN_PORT` is set, check that it matches the app.
 - `REQUEST_TIMEOUT`: retry once only when `error.retryable` is true (older CLIs: only a read), then tell the user ExtraBrain took too long to respond. For a change, check whether it went through instead of retrying.
 - `CONNECTION_FAILED`: tell the user ExtraBrain could not be reached.
+
+On exit `2` with `INVALID_ENVIRONMENT`, `EXTRABRAIN_PORT` is set to a port ExtraBrain cannot use. This is not a connection problem: tell the user to unset `EXTRABRAIN_PORT` or set it to the port ExtraBrain uses, and stop.
 
 Once connected, continue the original task. Read the whole transcript; short excerpts from other tools are not enough. Never repeat a change automatically: check whether it went through, then follow the command's resume and retry rules.

@@ -4,6 +4,7 @@ Use this only when `node` is not available. Run every command with `--json`. The
 `{ "code": number, "data": object | null, "message": string }`, and any non-zero code is a failure.
 On a failure, newer CLIs add `"error": { "type", "message", "hint", "retryable", "details" }`. Branch on
 `error.type` and the exit code, not on the message text. Older CLIs have no `error` object; use `data.error` as the type.
+Newer CLIs escape non-ASCII characters as `\uXXXX` in `--json` output; decode them before you quote text to the user.
 
 1. `extrabrain --json capabilities`. You need `data.sessionApiVersion` to be `"v1"` and `data.capabilities.sessionData` to be true.
 2. `extrabrain --json sessions search <words>` or `extrabrain --json sessions list --limit 10`. Use `summaryTitle`, `startedAt` (Unix seconds) and `endedAt` to describe each session.
@@ -16,7 +17,7 @@ On a failure, newer CLIs add `"error": { "type", "message", "hint", "retryable",
 
 Show times as `mm:ss` from the start of the session.
 
-On exit `3`, follow the recovery instructions for `error.type` (older CLIs: `data.error`) in SKILL.md.
+On exit `3`, and on exit `2` with `INVALID_ENVIRONMENT`, follow **Recover a local connection** in SKILL.md for `error.type` (older CLIs: `data.error`).
 
 On exit `9`, the session ID was not found: list sessions again (step 2) and use a current ID. Older CLIs report this as exit `8`
 with type `NOT_FOUND` or a "not found" message; treat that the same way. Never ask the user to update the app for a missing session.
