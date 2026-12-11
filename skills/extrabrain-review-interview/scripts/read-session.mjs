@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const PAGE_CHARS = 8000 // stays under the tool-output limits of common agent harnesses
 const MERGE_GAP_MS = 8000
@@ -52,9 +53,24 @@ const errorHint = (status, body) => {
   return hint ? ` ${hint}` : ''
 }
 
+// Tells the CLI's usage summaries which skill ran it. The name comes from this skill's own
+// SKILL.md, so every copy of this script reports its own skill. Older CLIs ignore the variable.
+const skillCaller = () => {
+  try {
+    const skillFile = fileURLToPath(new URL('../SKILL.md', import.meta.url))
+    const frontmatter = readFileSync(skillFile, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]
+    const name = frontmatter?.match(/^name: *([a-z0-9-]{1,64}) *\r?$/m)?.[1]
+    return name ? `skill:${name}` : undefined
+  } catch {
+    return undefined
+  }
+}
+const CALLER = skillCaller()
+
 const cli = (args, { retryConflict = false } = {}) => {
   const result = spawnSync('extrabrain', ['--json', ...args], {
     encoding: 'utf8',
+    env: CALLER ? { ...process.env, EXTRABRAIN_CALLER: CALLER } : process.env,
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true // no console window flashes when the agent runs as a desktop app on Windows
   })

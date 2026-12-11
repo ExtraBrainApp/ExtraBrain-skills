@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Read `extrabrain --json capabilities` before document work and confirm the capability each
+Read `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json capabilities` before document work and confirm the capability each
 command needs in `data.capabilities`. CLI access must be on in Settings > Agent Skills.
 ExtraBrain needs no pairing or token, but your host may need permission to connect to it.
 
@@ -18,22 +18,22 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 
 ## List documents
 
-`extrabrain --json documents list` returns one page of `data.documents`. While `data.nextCursor`
-is a non-empty string, run `extrabrain --json documents list --cursor <nextCursor>` and add that
+`EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list` returns one page of `data.documents`. While `data.nextCursor`
+is a non-empty string, run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list --cursor <nextCursor>` and add that
 page. A missing or null `nextCursor` is the last page. Stop after 40 pages, when `nextCursor`
 repeats, or when a `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and
-tell the user that the list may be incomplete and that updating the CLI (`extrabrain update`)
+tell the user that the list may be incomplete and that updating the CLI (`EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain update`)
 fixes it. Every `documents list` below means this loop: read every page before you conclude that
 a document is absent or a group is complete.
 
 ## Import and verify
 
 ```sh
-extrabrain --json documents list
-extrabrain --json documents import -- "/absolute/path/to/report.pdf" "/absolute/path/to/notes.md"
-extrabrain --json documents status <batch-id>
-extrabrain --json documents status --item <item-id>
-extrabrain --json documents list
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents import -- "/absolute/path/to/report.pdf" "/absolute/path/to/notes.md"
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents status <batch-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents status --item <item-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list
 ```
 
 Use IDs returned by the import. Inspect every file result and each document's `extractionStatus`.
@@ -52,7 +52,7 @@ For an interrupted or partial import, inspect the reported results and use its r
 resume ID to retry the same unchanged files:
 
 ```sh
-extrabrain --json documents resume <resume-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents resume <resume-id>
 ```
 
 A changed source file requires a fresh import. Do not substitute a batch ID or item ID for
@@ -61,8 +61,8 @@ the local resume ID.
 ## Search and read
 
 ```sh
-extrabrain --json documents search --limit 10 "release risks"
-extrabrain --json documents text --generation <index-generation> --offset 0 --max-chars 5000 <document-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents search --limit 10 "release risks"
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents text --generation <index-generation> --offset 0 --max-chars 5000 <document-id>
 ```
 
 Search `--limit` accepts 1 to 20. Take `indexGeneration` from current document metadata. Text
@@ -76,7 +76,7 @@ of the document and `data.nextOffset` is not null, run the same command with `--
 To write the exact original bytes to a new file:
 
 ```sh
-extrabrain --json documents export --output "/absolute/path/to/new-copy.pdf" <document-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents export --output "/absolute/path/to/new-copy.pdf" <document-id>
 ```
 
 Export requires available managed source bytes and a new output path. The CLI refuses to
@@ -86,11 +86,11 @@ extracted text.
 ## Delete one document
 
 Delete only when the user explicitly requests it. List documents to identify the target and
-read its current `revision`. Only when `extrabrain --version` shows 0.1.14 or newer (see
+read its current `revision`. Only when `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` shows 0.1.14 or newer (see
 SKILL.md), preview the delete first; it changes nothing:
 
 ```sh
-extrabrain --json documents delete --dry-run --revision <revision> <document-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents delete --dry-run --revision <revision> <document-id>
 ```
 
 If `data.wouldDelete.displayName` is not the document the user asked for, show it to the user
@@ -98,8 +98,8 @@ and ask before deleting. Never pass `--dry-run` to an older CLI: 0.1.11 to 0.1.1
 exit 2 `UNKNOWN_FLAG`, and older CLIs ignore it and really delete. Then:
 
 ```sh
-extrabrain --json documents delete --revision <revision> <document-id>
-extrabrain --json documents list
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents delete --revision <revision> <document-id>
+EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list
 ```
 
 Name the deleted document by `data.displayName` from the delete result. Older CLIs do not return
@@ -114,7 +114,7 @@ Do not retry automatically with a newer revision.
 | --- | --- |
 | `0` | Successful command; inspect its data and verify mutations. |
 | `1` | Read `error.message` and `error.hint` (older CLIs: the message) and resolve the cause before retrying. `UNEXPECTED_ERROR` is a CLI failure; report it with the command you ran. |
-| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. For `INVALID_ENVIRONMENT` (a blocked `EXTRABRAIN_PORT`), follow SKILL.md connection recovery instead. |
+| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. For `INVALID_ENVIRONMENT` (a blocked `EXTRABRAIN_PORT`), follow SKILL.md connection recovery instead. |
 | `3` | Connection unavailable. Follow SKILL.md connection recovery; distinguish host permission denial from app/CLI-access/port problems. |
 | `4` | The app or CLI predates URL-only access. Have the user update both. |
 | `5` | Refresh metadata/status and resolve the reported conflict before retrying. For `REVISION_CONFLICT` on delete, list documents again and confirm the changed document with the user; never retry automatically. For `GENERATION_CONFLICT`, use the current `indexGeneration` (`error.details.currentGeneration`). |
