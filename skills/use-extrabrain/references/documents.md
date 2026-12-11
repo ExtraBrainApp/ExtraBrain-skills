@@ -102,7 +102,7 @@ Do not retry automatically with a newer revision.
 | --- | --- |
 | `0` | Successful command; inspect its data and verify mutations. |
 | `1` | Read `error.message` and `error.hint` (older CLIs: the message) and resolve the cause before retrying. `UNEXPECTED_ERROR` is a CLI failure; report it with the command you ran. |
-| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. |
+| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. For `INVALID_ENVIRONMENT` (a blocked `EXTRABRAIN_PORT`), follow SKILL.md connection recovery instead. |
 | `3` | Connection unavailable. Follow SKILL.md connection recovery; distinguish host permission denial from app/CLI-access/port problems. |
 | `4` | The app or CLI predates URL-only access. Have the user update both. |
 | `5` | Refresh metadata/status and resolve the reported conflict before retrying. For `REVISION_CONFLICT` on delete, list documents again and confirm the changed document with the user; never retry automatically. For `GENERATION_CONFLICT`, use the current `indexGeneration` (`error.details.currentGeneration`). |

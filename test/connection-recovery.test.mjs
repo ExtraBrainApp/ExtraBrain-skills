@@ -62,8 +62,28 @@ test('every skill has the same connection recovery section', () => {
   assert.equal(new Set(allSkills.map(recoverySection)).size, 1)
 })
 
+// One line per type the CLI reports, each with the user's single next step, and never an app update:
+// these are all fixed by the user without updating anything.
+test('the recovery section gives one action per connection error type', () => {
+  const section = recoverySection(allSkills[0])
+  for (const [type, action] of [
+    ['APP_NOT_RUNNING', /open the ExtraBrain app/],
+    ['CLI_ACCESS_DISABLED', /turn on CLI access in ExtraBrain under Settings > Agent Skills/],
+    ['CONNECTION_REFUSED', /check that ExtraBrain is open and CLI access is on/],
+    ['INVALID_ENVIRONMENT', /unset `EXTRABRAIN_PORT` or set it to the port ExtraBrain uses/],
+    ['LOCAL_ACCESS_BLOCKED', /Ask for permission/],
+    ['REQUEST_TIMEOUT', /took too long to respond/],
+    ['CONNECTION_FAILED', /could not be reached/]
+  ]) {
+    const line = section.split('\n').find((text) => text.includes(`\`${type}\``))
+    assert.ok(line, `no recovery line for ${type}`)
+    assert.match(line, action)
+  }
+  assert.doesNotMatch(section, /update/i)
+})
+
 for (const skill of scriptSkills) {
-  for (const error of ['LOCAL_ACCESS_BLOCKED', 'CONNECTION_REFUSED', 'CLI_ACCESS_DISABLED', undefined]) {
+  for (const error of ['LOCAL_ACCESS_BLOCKED', 'APP_NOT_RUNNING', 'CONNECTION_REFUSED', 'CLI_ACCESS_DISABLED', undefined]) {
     test(`${skill}: preserves ${error ?? 'legacy'} recovery without retrying itself`, () => {
       const data = error ? { error } : null
       const result = runWithFakeCli(skill, failingCli(3, { data, message: 'Connection unavailable.' }))
@@ -97,6 +117,9 @@ for (const skill of scriptSkills) {
     ['exit 1 UNEXPECTED_ERROR', contractCli(1, { type: 'UNEXPECTED_ERROR', message: 'EACCES: permission denied', hint: 'If this keeps happening, report it at https://github.com/ExtraBrainApp/ExtraBrain-cli/issues with the command you ran.' }), 1, /EACCES: permission denied\. If this keeps happening, report it/],
     ['exit 3 REQUEST_TIMEOUT', contractCli(3, { type: 'REQUEST_TIMEOUT', message: 'ExtraBrain did not respond within 30 s', hint: 'Retry once. If it times out again, tell the user ExtraBrain took too long to respond.', retryable: true }), 3, /Could not connect to ExtraBrain \(REQUEST_TIMEOUT\)/],
     ['exit 3 with the error object', contractCli(3, { type: 'CONNECTION_REFUSED', message: 'Could not connect to ExtraBrain', hint: 'If EXTRABRAIN_PORT is set, check that it matches the app.' }), 3, /Could not connect to ExtraBrain \(CONNECTION_REFUSED\)/],
+    ['exit 3 APP_NOT_RUNNING', contractCli(3, { type: 'APP_NOT_RUNNING', message: 'ExtraBrain is not running', hint: 'Open the ExtraBrain app.' }), 3, /\(APP_NOT_RUNNING\)\. Follow "Recover a local connection"/],
+    ['exit 3 CLI_ACCESS_DISABLED', contractCli(3, { type: 'CLI_ACCESS_DISABLED', message: 'ExtraBrain is open, but CLI access is off', hint: 'Turn on CLI access in Settings > Agent Skills. If EXTRABRAIN_PORT is set, check that it matches the app.' }), 3, /\(CLI_ACCESS_DISABLED\)\. Follow "Recover a local connection"/],
+    ['old exit 3 CONNECTION_REFUSED', failingCli(3, { data: { error: 'CONNECTION_REFUSED' }, message: 'Could not connect to ExtraBrain' }), 3, /\(CONNECTION_REFUSED\)\. Follow "Recover a local connection"/],
     ['exit 5 SNAPSHOT_CONFLICT', contractCli(5, { type: 'SNAPSHOT_CONFLICT', message: 'Session data changed', hint: 'The session data changed during the read. Start again from the first page.' }), 5, /busy with other reads/],
     // The type decides: a not-found whose message mentions a snapshot is still a not-found.
     ['exit 9 NOT_FOUND mentioning a snapshot', contractCli(9, { type: 'NOT_FOUND', message: 'Snapshot was not found' }), 9, /Snapshot was not found\. Run `find`/],
@@ -114,6 +137,24 @@ for (const skill of scriptSkills) {
       if (status !== 5) assert.doesNotMatch(result.stdout, /busy with other reads/)
     })
   }
+
+  // A blocked EXTRABRAIN_PORT is a usage error, not a connection failure: pass on the CLI's own fix.
+  test(`${skill}: explains exit 2 INVALID_ENVIRONMENT without connection recovery`, () => {
+    const cli = contractCli(2, { type: 'INVALID_ENVIRONMENT', message: 'EXTRABRAIN_PORT 6000 is a port that HTTP clients block; ExtraBrain never uses it', hint: 'Unset EXTRABRAIN_PORT to use the default port 37373, or set it to the port ExtraBrain uses.' })
+    const result = runWithFakeCli(skill, cli)
+    assert.equal(result.status, 2)
+    assert.match(result.stdout, /^ERROR: extrabrain capabilities failed \(exit 2\): EXTRABRAIN_PORT 6000 is a port that HTTP clients block; ExtraBrain never uses it\. Unset EXTRABRAIN_PORT/)
+    assert.doesNotMatch(result.stdout, /Recover a local connection|Could not connect|Update the ExtraBrain app/)
+  })
+
+  // Newer CLIs escape non-ASCII as \uXXXX in --json; the script must still print the real text.
+  test(`${skill}: prints escaped non-ASCII titles as text`, () => {
+    const caps = '{"code":0,"data":{"sessionApiVersion":"v1","capabilities":{"sessionData":true}},"message":"ok"}'
+    const list = String.raw`{"code":0,"data":{"items":[{"id":"s1","summaryTitle":"Café 日本","startedAt":1,"endedAt":61,"status":"completed"}],"totalCount":1},"message":"ok"}`
+    const result = runWithFakeCli(skill, `process.stdout.write(process.argv.includes('capabilities') ? ${JSON.stringify(caps)} : ${JSON.stringify(list)})`)
+    assert.equal(result.status, 0)
+    assert.match(result.stdout, /s1 \| Café 日本 \|/)
+  })
 
   test(`${skill}: successful reads still list sessions`, () => {
     const data = `process.argv.includes('capabilities') ? { sessionApiVersion: 'v1', capabilities: { sessionData: true } } : { items: [], totalCount: 0 }`
