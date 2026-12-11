@@ -68,9 +68,10 @@ test('the recovery section gives one action per connection error type', () => {
   const section = recoverySection(allSkills[0])
   for (const [type, action] of [
     ['APP_NOT_RUNNING', /open the ExtraBrain app/],
-    ['CLI_ACCESS_DISABLED', /turn on CLI access in ExtraBrain under Settings > Agent Skills/],
+    // The CLI also reports this type for a stale custom port while the app runs.
+    ['CLI_ACCESS_DISABLED', /turn on CLI access in ExtraBrain under Settings > Agent Skills\. If `EXTRABRAIN_PORT` is set, unset it or set it to the port the app shows/],
     ['CONNECTION_REFUSED', /check that ExtraBrain is open and CLI access is on/],
-    ['INVALID_ENVIRONMENT', /unset `EXTRABRAIN_PORT` or set it to the port ExtraBrain uses/],
+    ['INVALID_ENVIRONMENT', /unset `EXTRABRAIN_PORT` \(ExtraBrain uses 37373 by default\) or set it to the port the app shows/],
     ['LOCAL_ACCESS_BLOCKED', /Ask for permission/],
     ['REQUEST_TIMEOUT', /took too long to respond/],
     ['CONNECTION_FAILED', /could not be reached/]
@@ -150,7 +151,9 @@ for (const skill of scriptSkills) {
   // Newer CLIs escape non-ASCII as \uXXXX in --json; the script must still print the real text.
   test(`${skill}: prints escaped non-ASCII titles as text`, () => {
     const caps = '{"code":0,"data":{"sessionApiVersion":"v1","capabilities":{"sessionData":true}},"message":"ok"}'
-    const list = String.raw`{"code":0,"data":{"items":[{"id":"s1","summaryTitle":"Café 日本","startedAt":1,"endedAt":61,"status":"completed"}],"totalCount":1},"message":"ok"}`
+    const list = String.raw`{"code":0,"data":{"items":[{"id":"s1","summaryTitle":"Caf\u00e9 \u65e5\u672c","startedAt":1,"endedAt":61,"status":"completed"}],"totalCount":1},"message":"ok"}`
+    assert.match(list, /\\u00e9/)
+    assert.doesNotMatch(list, /[^\x00-\x7f]/)
     const result = runWithFakeCli(skill, `process.stdout.write(process.argv.includes('capabilities') ? ${JSON.stringify(caps)} : ${JSON.stringify(list)})`)
     assert.equal(result.status, 0)
     assert.match(result.stdout, /s1 \| Café 日本 \|/)
