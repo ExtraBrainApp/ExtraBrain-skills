@@ -7,8 +7,9 @@ On a failure, newer CLIs add `"error": { "type", "message", "hint", "retryable",
 Newer CLIs escape non-ASCII characters as `\uXXXX` in `--json` output; decode them before you quote text to the user.
 
 Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain ...`, as the examples
-show, so ExtraBrain can tell which skill ran it. In PowerShell, run
-`$env:EXTRABRAIN_CALLER='skill:extrabrain-extract-action-items'` once before the commands instead.
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabrain-extract-action-items';`, as in
+`$env:EXTRABRAIN_CALLER='skill:extrabrain-extract-action-items'; extrabrain --json capabilities`.
 
 1. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json capabilities`. You need `data.sessionApiVersion` to be `"v1"` and `data.capabilities.sessionData` to be true.
 2. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions search <words>` or `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions list --limit 10`. Use `summaryTitle`, `startedAt` (Unix seconds) and `endedAt` to describe each session.

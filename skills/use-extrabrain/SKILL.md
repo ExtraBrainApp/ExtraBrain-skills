@@ -26,8 +26,9 @@ Use the first-party `extrabrain` CLI for reference documents, capability discove
    pairing or token, but your host may need permission to connect to it.
 
 Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain ...`, as the examples
-show, so ExtraBrain can tell which skill ran it. In PowerShell, run
-`$env:EXTRABRAIN_CALLER='skill:use-extrabrain'` once before the commands instead.
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:use-extrabrain';`, as in
+`$env:EXTRABRAIN_CALLER='skill:use-extrabrain'; extrabrain --json capabilities`.
 
 Use `--json` for command results. The exit code and per-file statuses determine success;
 a partial import is not a completed import.
@@ -35,7 +36,7 @@ a partial import is not a completed import.
 Newer CLIs reject unknown flags and extra arguments with exit `2` (`UNKNOWN_FLAG`,
 `UNEXPECTED_ARGUMENT`), even while the app is closed. Do not guess flags such as `--yes` or
 `--force`; use `error.details.suggestion` or `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain help documents`. Pass `--dry-run` only
-when `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` shows 0.1.14 or newer, comparing each number in turn (0.1.9 and
+when `extrabrain --version` shows 0.1.14 or newer, comparing each number in turn (0.1.9 and
 0.1.13 are older, 0.2.0 is newer). If you cannot read a version, do not pass it: 0.1.11 to 0.1.13
 reject it with `UNKNOWN_FLAG`, and older CLIs ignore it and really delete.
 
@@ -96,7 +97,7 @@ Delete: one line naming the document by the delete result's `data.displayName` (
 
 When the user asks to update the CLI, run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain update`, then check
 `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` as a separate command. On Windows the update finishes just after
-`EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain update` exits, so never chain the two in one command. This updates the standalone
+`extrabrain update` exits, so never chain the two in one command. This updates the standalone
 command. Use the app UI for desktop application updates.
 
 ## Recover a local connection

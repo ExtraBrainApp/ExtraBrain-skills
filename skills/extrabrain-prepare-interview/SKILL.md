@@ -179,8 +179,9 @@ except `--version`; results use the envelope
 `data.error`) and the exit code, not on the message text. The document API needs no pairing.
 
 Run every `extrabrain` command as `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain ...`, as the examples
-show, so ExtraBrain can tell which skill ran it. In PowerShell, run
-`$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-interview'` once before the commands instead.
+show, so ExtraBrain can tell which skill ran it. That prefix is bash syntax: in PowerShell, do not copy it,
+and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-interview';`, as in
+`$env:EXTRABRAIN_CALLER='skill:extrabrain-prepare-interview'; extrabrain --json capabilities`.
 
 1. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --version`, then `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json capabilities`. Confirm `data.apiVersion`
    is `v1`, `data.available` is true, and `documentImport`, `documentGroups`, and
@@ -208,7 +209,7 @@ show, so ExtraBrain can tell which skill ran it. In PowerShell, run
    `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
    `nextCursor` is the last page. Stop after 40 pages, when `nextCursor` repeats, or when a
    `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and tell the user that
-   the list may be incomplete and that updating the CLI (`EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain update`) fixes it. Confirm
+   the list may be incomplete and that updating the CLI (`extrabrain update`) fixes it. Confirm
    each document of the group has `extractionStatus` `indexed`, which means it is ready for
    search. If any is still `pending` or `processing`, list again a few times over about a minute.
    Report a `failed` or still-pending document by name, with its `extractionError`.

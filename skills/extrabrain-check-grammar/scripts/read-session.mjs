@@ -66,11 +66,14 @@ const skillCaller = () => {
   }
 }
 const CALLER = skillCaller()
+// Without a readable name, send no caller rather than one inherited from the parent process.
+const CHILD_ENV = { ...process.env, EXTRABRAIN_CALLER: CALLER }
+if (!CALLER) delete CHILD_ENV.EXTRABRAIN_CALLER
 
 const cli = (args, { retryConflict = false } = {}) => {
   const result = spawnSync('extrabrain', ['--json', ...args], {
     encoding: 'utf8',
-    env: CALLER ? { ...process.env, EXTRABRAIN_CALLER: CALLER } : process.env,
+    env: CHILD_ENV,
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true // no console window flashes when the agent runs as a desktop app on Windows
   })

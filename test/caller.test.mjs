@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 // The CLI attributes a run to a skill only through EXTRABRAIN_CALLER=skill:<frontmatter name>.
@@ -19,24 +19,62 @@ const files = (dir) =>
   })
 
 const frontmatterName = (skill) =>
-  readFileSync(`skills/${skill}/SKILL.md`, 'utf8').match(/^---\n[\s\S]*?^name: *(.+)$/m)?.[1].trim()
+  readFileSync(`skills/${skill}/SKILL.md`, 'utf8').match(/^---\r?\n[\s\S]*?^name: *([^\r\n]+?) *\r?$/m)?.[1]
+
+// Prose may name these plainly (a version check, text shown to the user), but never after "run".
+const PROSE_SPANS = new Set(['extrabrain --version', 'extrabrain update', 'extrabrain help documents'])
 
 // A command example is an inline code span that runs extrabrain, or a line of a code block that
 // starts with it. Code spans inside a code block are reply templates for the user, not commands.
 const commandExamples = (text) => {
   const examples = []
   let fenced = false
+  let previous = ''
   for (const line of text.split('\n')) {
     if (/^\s*```/.test(line)) fenced = !fenced
     else if (fenced) {
       if (/^\s*(\S+=\S+ +)*extrabrain(\.exe)? /.test(line)) examples.push(line.trim())
     } else {
-      for (const [, span] of line.matchAll(/`([^`]+)`/g)) {
-        if (/(^|\s)extrabrain(\.exe)? /.test(span)) examples.push(span)
+      for (const match of line.matchAll(/`([^`]+)`/g)) {
+        const span = match[1]
+        if (!/(^|\s)extrabrain(\.exe)? /.test(span)) continue
+        const before = `${previous} ${line.slice(0, match.index)}`.trimEnd()
+        if (PROSE_SPANS.has(span) && !/\brun$/i.test(before)) continue
+        examples.push(span)
       }
     }
+    previous = line
   }
   return examples
+}
+
+// Runs `read-session.mjs find` against a fake CLI that records the telemetry-related variables of each call.
+const runFind = (script, env) => {
+  const dir = mkdtempSync(join(tmpdir(), 'skill-caller-'))
+  try {
+    const log = join(dir, 'env.log')
+    const executable = join(dir, 'extrabrain')
+    const reply = `process.argv.includes('capabilities') ? { sessionApiVersion: 'v1', capabilities: { sessionData: true } } : { items: [], totalCount: 0 }`
+    writeFileSync(
+      executable,
+      `#!${process.execPath}
+const env = process.env
+require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify([env.EXTRABRAIN_CALLER ?? null, env.DO_NOT_TRACK ?? null, env.EXTRABRAIN_TELEMETRY ?? null]) + '\\n')
+console.log(JSON.stringify({ code: 0, data: ${reply}, message: 'ok' }))
+`
+    )
+    chmodSync(executable, 0o755)
+    const base = { ...process.env }
+    for (const key of ['EXTRABRAIN_CALLER', 'DO_NOT_TRACK', 'EXTRABRAIN_TELEMETRY']) delete base[key]
+    const result = spawnSync(process.execPath, [script, 'find'], {
+      encoding: 'utf8',
+      env: { ...base, ...env, PATH: `${dir}:${process.env.PATH}` }
+    })
+    const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []
+    return { status: result.status, stdout: result.stdout, calls }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 for (const skill of skills) {
@@ -51,7 +89,9 @@ for (const skill of skills) {
   test(`${skill}: every extrabrain command example sets the skill as caller`, () => {
     for (const file of markdown) {
       for (const example of commandExamples(readFileSync(file, 'utf8'))) {
-        assert.ok(example.startsWith(`EXTRABRAIN_CALLER=${caller} extrabrain `), `${file}: ${example}`)
+        const bash = example.startsWith(`EXTRABRAIN_CALLER=${caller} extrabrain `)
+        const powershell = example.startsWith(`$env:EXTRABRAIN_CALLER='${caller}'; extrabrain `)
+        assert.ok(bash || powershell, `${file}: ${example}`)
       }
     }
   })
@@ -71,7 +111,11 @@ for (const skill of skills) {
       if (!commandExamples(text).length) continue
       const ruleText = text.includes(RULE) ? text : skillText
       assert.ok(ruleText.includes(RULE), `${file} runs extrabrain without the caller rule`)
-      assert.ok(ruleText.includes(`$env:EXTRABRAIN_CALLER='${caller}'`), `${file} has no PowerShell form of the caller`)
+      // PowerShell runs each tool call in a new process, so the caller goes on every command line,
+      // and the bash prefix fails there as an unknown command.
+      assert.ok(ruleText.includes(`$env:EXTRABRAIN_CALLER='${caller}'; extrabrain `), `${file} has no per-command PowerShell form`)
+      assert.match(ruleText.replace(/\s+/g, ' '), /in PowerShell, do not copy it/, `${file} does not warn against the bash prefix in PowerShell`)
+      assert.doesNotMatch(ruleText, /once before the commands/, `${file} sets the PowerShell caller only once`)
     }
   })
 
@@ -85,27 +129,32 @@ for (const skill of skills) {
   if (!existsSync(`skills/${skill}/scripts/read-session.mjs`)) continue
 
   test(`${skill}: read-session passes its own skill as caller and keeps the user's environment`, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'skill-caller-'))
+    const result = runFind(resolve(`skills/${skill}/scripts/read-session.mjs`), { EXTRABRAIN_CALLER: 'skill:other', DO_NOT_TRACK: '1', EXTRABRAIN_TELEMETRY: 'off' })
+    assert.equal(result.status, 0, result.stdout)
+    assert.ok(result.calls.length >= 2)
+    for (const call of result.calls) assert.deepEqual(call, [caller, '1', 'off'])
+  })
+}
+
+// The copies are identical (see connection-recovery.test.mjs), so one copy covers the rest.
+const scriptSkill = skills.find((name) => existsSync(`skills/${name}/scripts/read-session.mjs`))
+
+for (const [name, skillFile] of [
+  ['a missing SKILL.md', null],
+  ['a SKILL.md without frontmatter', '# Not a skill\nname: in-the-body\n'],
+  ['an invalid name', '---\nname: Not A Valid Name\ndescription: x\n---\n']
+]) {
+  test(`read-session with ${name} still runs extrabrain and sends no inherited caller`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'skill-copy-'))
     try {
-      const log = join(dir, 'env.log')
-      const executable = join(dir, 'extrabrain')
-      const reply = `process.argv.includes('capabilities') ? { sessionApiVersion: 'v1', capabilities: { sessionData: true } } : { items: [], totalCount: 0 }`
-      writeFileSync(
-        executable,
-        `#!${process.execPath}
-require('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify([process.env.EXTRABRAIN_CALLER, process.env.DO_NOT_TRACK, process.env.EXTRABRAIN_TELEMETRY]) + '\\n')
-console.log(JSON.stringify({ code: 0, data: ${reply}, message: 'ok' }))
-`
-      )
-      chmodSync(executable, 0o755)
-      const result = spawnSync(process.execPath, [resolve(`skills/${skill}/scripts/read-session.mjs`), 'find'], {
-        encoding: 'utf8',
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, DO_NOT_TRACK: '1', EXTRABRAIN_TELEMETRY: 'off' }
-      })
+      const script = join(dir, 'skill', 'scripts', 'read-session.mjs')
+      mkdirSync(dirname(script), { recursive: true })
+      copyFileSync(`skills/${scriptSkill}/scripts/read-session.mjs`, script)
+      if (skillFile !== null) writeFileSync(join(dir, 'skill', 'SKILL.md'), skillFile)
+      const result = runFind(script, { EXTRABRAIN_CALLER: 'skill:other', DO_NOT_TRACK: '1' })
       assert.equal(result.status, 0, result.stdout)
-      const calls = readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-      assert.ok(calls.length >= 2)
-      for (const call of calls) assert.deepEqual(call, [caller, '1', 'off'])
+      assert.ok(result.calls.length >= 2)
+      for (const call of result.calls) assert.deepEqual(call, [null, '1', null])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

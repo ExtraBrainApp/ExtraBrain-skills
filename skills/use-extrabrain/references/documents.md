@@ -22,7 +22,7 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 is a non-empty string, run `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --json documents list --cursor <nextCursor>` and add that
 page. A missing or null `nextCursor` is the last page. Stop after 40 pages, when `nextCursor`
 repeats, or when a `--cursor` call fails with `UNKNOWN_FLAG`: then use the pages you have and
-tell the user that the list may be incomplete and that updating the CLI (`EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain update`)
+tell the user that the list may be incomplete and that updating the CLI (`extrabrain update`)
 fixes it. Every `documents list` below means this loop: read every page before you conclude that
 a document is absent or a group is complete.
 
@@ -86,7 +86,7 @@ extracted text.
 ## Delete one document
 
 Delete only when the user explicitly requests it. List documents to identify the target and
-read its current `revision`. Only when `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain --version` shows 0.1.14 or newer (see
+read its current `revision`. Only when `extrabrain --version` shows 0.1.14 or newer (see
 SKILL.md), preview the delete first; it changes nothing:
 
 ```sh
@@ -114,7 +114,7 @@ Do not retry automatically with a newer revision.
 | --- | --- |
 | `0` | Successful command; inspect its data and verify mutations. |
 | `1` | Read `error.message` and `error.hint` (older CLIs: the message) and resolve the cause before retrying. `UNEXPECTED_ERROR` is a CLI failure; report it with the command you ran. |
-| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `EXTRABRAIN_CALLER=skill:use-extrabrain extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. For `INVALID_ENVIRONMENT` (a blocked `EXTRABRAIN_PORT`), follow SKILL.md connection recovery instead. |
+| `2` | Usage error, reported even while the app is closed. Read `error.type` and `error.hint`, check `extrabrain help documents`, and correct the arguments. Do not add flags the help does not list. For `INVALID_ENVIRONMENT` (a blocked `EXTRABRAIN_PORT`), follow SKILL.md connection recovery instead. |
 | `3` | Connection unavailable. Follow SKILL.md connection recovery; distinguish host permission denial from app/CLI-access/port problems. |
 | `4` | The app or CLI predates URL-only access. Have the user update both. |
 | `5` | Refresh metadata/status and resolve the reported conflict before retrying. For `REVISION_CONFLICT` on delete, list documents again and confirm the changed document with the user; never retry automatically. For `GENERATION_CONFLICT`, use the current `indexGeneration` (`error.details.currentGeneration`). |
