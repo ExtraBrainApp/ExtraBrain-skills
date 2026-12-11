@@ -16,6 +16,13 @@ ExtraBrain needs no pairing or token, but your host may need permission to conne
 | `documents export` | `originalExport` |
 | `documents delete` | `revisionSafeDelete` |
 
+## List documents
+
+`extrabrain --json documents list` returns one page of `data.documents`. While `data.nextCursor`
+is a non-empty string, run `extrabrain --json documents list --cursor <nextCursor>` and add that
+page. A missing or null `nextCursor` is the last page. Every `documents list` below means this
+loop: read every page before you conclude that a document is absent or a group is complete.
+
 ## Import and verify
 
 ```sh
@@ -55,9 +62,11 @@ extrabrain --json documents search --limit 10 "release risks"
 extrabrain --json documents text --generation <index-generation> --offset 0 --max-chars 5000 <document-id>
 ```
 
-Take `indexGeneration` from current document metadata. Text reads are tied to that generation;
-if it changes, refresh metadata before reading again. Use offsets and bounded pages for longer
-documents. Extracted text supports search and analysis; use export for original bytes.
+Search `--limit` accepts 1 to 20. Take `indexGeneration` from current document metadata. Text
+reads are tied to that generation; if it changes, refresh metadata before reading again. Read the
+text from `data.text`, never from `message`. `--max-chars` accepts up to 50000. When you need more
+of the document and `data.nextOffset` is not null, run the same command with `--offset` set to
+`nextOffset`. Extracted text supports search and analysis; use export for original bytes.
 
 ## Export an original
 

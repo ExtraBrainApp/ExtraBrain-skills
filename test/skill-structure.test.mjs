@@ -37,4 +37,14 @@ for (const skill of skills) {
       }
     }
   })
+
+  test(`${skill}: every documents list is paged`, () => {
+    // Newer CLIs return one page of documents; old ones return all of them without nextCursor.
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      const text = readFileSync(file, 'utf8').replace(/\s+/g, ' ')
+      if (!text.includes('extrabrain --json documents list')) continue
+      assert.ok(text.includes('extrabrain --json documents list --cursor <nextCursor>'), `${file} does not page documents list`)
+      assert.ok(text.includes('missing or null `nextCursor` is the last page'), `${file} does not say when paging ends`)
+    }
+  })
 }

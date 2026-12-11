@@ -199,9 +199,12 @@ except `--version`; results use the envelope
 4. Check every file result. Exit code `6` is a partial import: resume with the returned resume
    ID rather than starting a new import; ignore the resume ID when every file succeeded. The
    import result includes the group ID. Run `extrabrain --json documents status <batch-id>` to
-   confirm transfer, then `extrabrain --json documents list` and filter by that `groupId` to
-   confirm each document has `extractionStatus` `indexed`, which means it is ready for search. If any is
-   still `pending` or `processing`, recheck a few times over about a minute. Report a `failed` or
+   confirm transfer, then `extrabrain --json documents list` and filter by that `groupId`. The
+   list comes in pages: while `data.nextCursor` is a non-empty string, run
+   `extrabrain --json documents list --cursor <nextCursor>` and add that page; a missing or null
+   `nextCursor` is the last page. Confirm each document of the group has `extractionStatus`
+   `indexed`, which means it is ready for search. If any is still `pending` or `processing`,
+   list again a few times over about a minute. Report a `failed` or
    still-pending document by name, with its `extractionError`.
 5. When `indexedSearch` is advertised, search for a distinctive term from the first topic file
    and confirm a result has the new group's `groupId`:
