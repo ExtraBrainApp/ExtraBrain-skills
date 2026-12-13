@@ -22,7 +22,6 @@ Work through these in order. Tell the user in one short line what you are doing 
    - agreement errors
    - missing or wrong articles and prepositions
    - wrong words or idioms
-   - phrasing that a fluent speaker would say differently
 4. **Leave out what is not worth fixing:**
    - correct sentences
    - fillers ("like", "I mean", "um")
@@ -32,10 +31,11 @@ Work through these in order. Tell the user in one short line what you are doing 
    - likely transcription errors. A word that makes no sense in context, such as "front end transactions" for "fraudulent transactions", is probably the transcriber's mistake, not the user's.
    - anything that exists only in writing, because this is speech: capital letters, spelling, punctuation, or whether a word is written as one word or two.
    - pure style preferences when the original is already correct English.
-5. **Choose at most 10, and never pad.** Five real fixes are better than ten with weak ones. Every item must be a real error or a clearly unnatural phrase. If you would have to say "this is not really an error", leave it out. Prefer patterns that recur and errors that change meaning or sound clearly non-native. Merge repeats of one pattern into one item with up to 2 examples, and count how often the pattern occurs.
+5. **Choose at most 10, and never pad.** Five real fixes are better than ten with weak ones. Every item must be wrong, or sound clearly wrong to fluent speakers everywhere, not only in one variety of English such as British or American. If you would have to say "this is not really an error", leave it out. Prefer patterns that recur and errors that change meaning or sound clearly non-native. Merge repeats of one pattern into one item with up to 2 examples, and count how often the pattern occurs.
 6. **Check the draft** before you send it:
    - Every item has the exact "You" wording and a `mm:ss` time copied from the transcript.
-   - Every "Better" version keeps what the user meant and sounds natural when spoken. When the words contradict the context, fix toward what the context shows they meant. Check every negation ("won't", "don't") against the context before you keep it.
+   - Every original is actually wrong. If its "Why" can only say that another phrase is more usual or more natural, drop the item.
+   - Every "Better" version is the user's own words with the errors fixed and nothing else changed, even if you would say it differently. "Why" covers every change. Two errors in one sentence go in one item, so no "Better" still has an error in it. When the words contradict the context, fix toward what the context shows they meant. Check every negation ("won't", "don't") against the context before you keep it.
    - Every item's bold name matches the fix it describes.
    - No item is a transcription error, a self-repair or a written-only issue.
    - No internal IDs appear.
@@ -93,10 +93,10 @@ Your English is clear and easy to follow. The pattern to fix first is missing ar
    Better: "I joined the company in 2021."
    Why: a finished time such as "in 2021" needs the simple past.
 
-3. **Agreement with "team"** (15:02)
-   You said: "My team are working on it since March."
+3. **Present tense with "since"** (15:02)
+   You said: "My team is working on it since March."
    Better: "My team has been working on it since March."
-   Why: "since" plus an ongoing action needs "has been working". In American English, "team" also takes a singular verb.
+   Why: "since" plus an ongoing action needs "has been working".
 
 Patterns to practice
 - Missing "a" or "the" · about 9 times, for example "we need new dashboard"
