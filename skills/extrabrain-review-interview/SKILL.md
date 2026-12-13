@@ -17,7 +17,10 @@ Review how the user answered in one recorded interview, and give feedback specif
 
 Work through these in order. Tell the user in one short line what you are doing before a long read.
 
-1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`, or `find` with no words for "latest" and take the newest `completed` interview, not one still `in_progress`. If exactly one interview clearly matches, use it. If several match, show at most 5 as `1. Title — date · length`, ask which one, and stop.
+1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`, or `find` with no words for "latest". If exactly one interview clearly matches, use it. If several match, show at most 5 as `1. Title — date · length`, ask which one, and stop.
+   - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
+   - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
+   - If no match is `completed`, say so, offer the newest one and stop.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` The app's detected questions at the top help you map the interview, but the transcript is the evidence.
 3. **Map the interview.** List each main question with its start time. Merge follow-up probes into their main question. Note the interview type, such as behavioral, coding or system design, and judge answers by that type's standard.
 4. **Judge each answer** on these points:
@@ -44,6 +47,7 @@ Always use this structure. It reads well both as rendered Markdown and as raw te
 ```
 **Interview review · <session title>**
 <weekday day month> · <length> · <type> · <Q> questions · read all <N> transcript lines
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
 
 Overall: <2 sentences: what is already strong, and the one change that would most improve the result>
 

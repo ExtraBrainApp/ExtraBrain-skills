@@ -89,3 +89,15 @@ for (const skill of skills) {
     }
   })
 }
+
+test('every session skill picks the latest session by the same rules', () => {
+  const readers = skills.filter((skill) => existsSync(`skills/${skill}/scripts/read-session.mjs`))
+  assert.equal(readers.length, 5)
+  const rules = readers.map((skill) => {
+    const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8')
+    assert.ok(text.includes('<only if you skipped a newer session:'), `${skill} has no line for a skipped session`)
+    return text.match(/ {3}- When the user says "latest"[\s\S]*?(?=\n2\. )/)?.[0]
+  })
+  assert.ok(rules[0], 'no rules for "latest"')
+  for (const rule of rules) assert.equal(rule, rules[0])
+})
