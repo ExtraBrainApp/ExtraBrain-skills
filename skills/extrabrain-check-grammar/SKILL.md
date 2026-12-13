@@ -21,7 +21,7 @@ Work through these in order. Tell the user in one short line what you are doing 
    - wrong verb forms or tense
    - agreement errors
    - missing or wrong articles and prepositions
-   - wrong words or idioms, including word pairings fluent speakers do not use, such as "make a photo"
+   - wrong words or idioms
 4. **Leave out what is not worth fixing:**
    - correct sentences
    - fillers ("like", "I mean", "um")
@@ -32,10 +32,9 @@ Work through these in order. Tell the user in one short line what you are doing 
    - anything that exists only in writing, because this is speech: capital letters, spelling, punctuation, or whether a word is written as one word or two.
    - pure style preferences when the original is already correct English.
 5. **Choose at most 10, and never pad.** Five real fixes are better than ten with weak ones. Every item must be wrong, or sound clearly wrong to fluent speakers everywhere, not only in one variety of English such as British or American. If you would have to say "this is not really an error", leave it out. Prefer patterns that recur and errors that change meaning or sound clearly non-native. Merge repeats of one pattern into one item with up to 2 examples, and count how often the pattern occurs.
-   Exception: when the user asks how to sound more natural, you may add up to 3 items for correct sentences that would sound better another way. Start each name with "More natural:" and say in "Why" that the original is correct.
 6. **Check the draft** before you send it:
    - Every item has the exact "You" wording and a `mm:ss` time copied from the transcript.
-   - Every original is actually wrong, except in "More natural:" items. If "Why" can only say that another phrase is more usual or more natural, drop the item.
+   - Every original is actually wrong. If its "Why" can only say that another phrase is more usual or more natural, drop the item, unless fluent speakers never say the original, as with "make a photo".
    - Every "Better" version is the user's own words with the errors fixed and nothing else changed, even if you would say it differently. "Why" covers every change. Two errors in one sentence go in one item, so no "Better" still has an error in it. When the words contradict the context, fix toward what the context shows they meant. Check every negation ("won't", "don't") against the context before you keep it.
    - Every item's bold name matches the fix it describes. If it fixes two errors, the name covers both.
    - No item is a transcription error, a self-repair or a written-only issue.
@@ -71,6 +70,7 @@ Next, I can:
 Rules for the output:
 
 - If there is nothing worth fixing, write the title, the date line and one sentence saying so, with an example of something the user said well. Then add **Next, I can**.
+- Only when the user asks how to sound more natural, you may add up to 3 items whose original is correct. Start each name with "More natural:" and say in "Why" that the original is correct.
 - **Patterns to practice** has 1 to 3 entries. Leave it out if no pattern repeats.
 - Before judging, note the names other speakers use when they reply to or address a "You" line, and any roles the "You" lines claim ("as our CTO", "I run infra"). Two or more different names or roles mean the microphone is shared. If it is shared, correct only lines that are clearly the user's, and add one line under the date line saying so.
 - Good follow-ups to offer: make a short practice drill for the top pattern; rewrite one of the user's longer answers in fluent English; check another session; review how clearly the user communicated, beyond grammar.
