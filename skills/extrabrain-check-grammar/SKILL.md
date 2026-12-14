@@ -22,7 +22,6 @@ Work through these in order. Tell the user in one short line what you are doing 
    - agreement errors
    - missing or wrong articles and prepositions
    - wrong words or idioms
-   - phrasing that a fluent speaker would say differently
 4. **Leave out what is not worth fixing:**
    - correct sentences
    - fillers ("like", "I mean", "um")
@@ -32,11 +31,12 @@ Work through these in order. Tell the user in one short line what you are doing 
    - likely transcription errors. A word that makes no sense in context, such as "front end transactions" for "fraudulent transactions", is probably the transcriber's mistake, not the user's.
    - anything that exists only in writing, because this is speech: capital letters, spelling, punctuation, or whether a word is written as one word or two.
    - pure style preferences when the original is already correct English.
-5. **Choose at most 10, and never pad.** Five real fixes are better than ten with weak ones. Every item must be a real error or a clearly unnatural phrase. If you would have to say "this is not really an error", leave it out. Prefer patterns that recur and errors that change meaning or sound clearly non-native. Merge repeats of one pattern into one item with up to 2 examples, and count how often the pattern occurs.
+5. **Choose at most 10, and never pad.** Five real fixes are better than ten with weak ones. Every item must be wrong, or sound clearly wrong to fluent speakers everywhere, not only in one variety of English such as British or American. If you would have to say "this is not really an error", leave it out. Prefer patterns that recur and errors that change meaning or sound clearly non-native. Merge repeats of one pattern into one item with up to 2 examples, and count how often the pattern occurs.
 6. **Check the draft** before you send it:
    - Every item has the exact "You" wording and a `mm:ss` time copied from the transcript.
-   - Every "Better" version keeps what the user meant and sounds natural when spoken. When the words contradict the context, fix toward what the context shows they meant. Check every negation ("won't", "don't") against the context before you keep it.
-   - Every item's bold name matches the fix it describes.
+   - Every original is actually wrong. If its "Why" can only say that another phrase is more usual or more natural, drop the item, unless fluent speakers never say the original, as with "make a photo".
+   - Every "Better" version is the user's own words with the errors fixed and nothing else changed, even if you would say it differently. "Why" covers every change. Two errors in one sentence go in one item, so no "Better" still has an error in it. When the words contradict the context, fix toward what the context shows they meant. Check every negation ("won't", "don't") against the context before you keep it.
+   - Every item's bold name matches the fix it describes. If it fixes two errors, the name covers both.
    - No item is a transcription error, a self-repair or a written-only issue.
    - No internal IDs appear.
 7. **Reply** using the format below.
@@ -70,6 +70,7 @@ Next, I can:
 Rules for the output:
 
 - If there is nothing worth fixing, write the title, the date line and one sentence saying so, with an example of something the user said well. Then add **Next, I can**.
+- Only when the user asks how to sound more natural, you may add up to 3 items whose original is correct. Start each name with "More natural:" and say in "Why" that the original is correct.
 - **Patterns to practice** has 1 to 3 entries. Leave it out if no pattern repeats.
 - Before judging, note the names other speakers use when they reply to or address a "You" line, and any roles the "You" lines claim ("as our CTO", "I run infra"). Two or more different names or roles mean the microphone is shared. If it is shared, correct only lines that are clearly the user's, and add one line under the date line saying so.
 - Good follow-ups to offer: make a short practice drill for the top pattern; rewrite one of the user's longer answers in fluent English; check another session; review how clearly the user communicated, beyond grammar.
@@ -83,7 +84,7 @@ Tue 3 Mar · 28 min · read all 190 transcript lines (74 yours)
 
 Your English is clear and easy to follow. The pattern to fix first is missing articles ("a", "the").
 
-1. **Missing article** (02:14)
+1. **Missing article, and "until" for a deadline** (02:14)
    You said: "We will send you proposal until Friday."
    Better: "We will send you the proposal by Friday."
    Why: a specific, known document takes "the", and a deadline takes "by", not "until".
@@ -93,10 +94,10 @@ Your English is clear and easy to follow. The pattern to fix first is missing ar
    Better: "I joined the company in 2021."
    Why: a finished time such as "in 2021" needs the simple past.
 
-3. **Agreement with "team"** (15:02)
-   You said: "My team are working on it since March."
+3. **Present tense with "since"** (15:02)
+   You said: "My team is working on it since March."
    Better: "My team has been working on it since March."
-   Why: "since" plus an ongoing action needs "has been working". In American English, "team" also takes a singular verb.
+   Why: "since" plus an ongoing action needs "has been working".
 
 Patterns to practice
 - Missing "a" or "the" · about 9 times, for example "we need new dashboard"
