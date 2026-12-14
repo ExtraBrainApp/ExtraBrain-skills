@@ -20,7 +20,9 @@ Work through these in order. Tell the user in one short line what you are doing 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`. Run `find` with no words when the user says "latest" or names no session.
    - If exactly one session clearly matches, use it.
    - If several match, show at most 5 as `1. Title — date · length` and ask which one. Then stop.
-   - When the user said "latest", choose the newest session that is `completed`.
+   - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
+   - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
+   - If no match is `completed`, say so, offer the newest one and stop.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. If the output ends with `--- More`, run the command it prints until you reach `--- End of transcript.` Do not judge anything before you have read every page, because later talk can change or cancel a task.
 3. **Find commitments.** Count only "You" lines that state a commitment, accept a task, or agree to an assignment ("Okay, I'll be secondary on-call").
    - Leave out tasks owned by other people.
@@ -44,6 +46,7 @@ Always use this structure. It reads well both as rendered Markdown and as raw te
 ```
 **Action items · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
 
 You committed to <count> things.
 

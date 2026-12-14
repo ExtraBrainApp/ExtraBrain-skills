@@ -12,7 +12,7 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
 `$env:EXTRABRAIN_CALLER='skill:extrabrain-extract-action-items'; extrabrain --json capabilities`.
 
 1. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json capabilities`. You need `data.sessionApiVersion` to be `"v1"` and `data.capabilities.sessionData` to be true.
-2. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions search <words>` or `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions list --limit 10`. Use `summaryTitle`, `startedAt` (Unix seconds) and `endedAt` to describe each session.
+2. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions search <words>` or `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions list --limit 10`. Use `summaryTitle`, `startedAt` (Unix seconds), `endedAt` and `status` to choose and describe a session.
 3. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions get <session-id>`. `data.counts.transcripts` is the number of lines.
 4. `EXTRABRAIN_CALLER=skill:extrabrain-extract-action-items extrabrain --json sessions transcripts --limit 200 <session-id>`. While `data.nextCursor` is not null, run the same command with `--cursor <nextCursor>` added. If `error.type` (older CLIs: `data.error`) is `SNAPSHOT_CONFLICT`, start again from step 3.
    Rows come **newest first**. Sort them by `startTimeMs` before you read them. When `startTimeMs` is null, use `createdAt - startedAt` instead.
