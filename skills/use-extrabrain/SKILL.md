@@ -97,7 +97,7 @@ Questions about documents: answer first in a few bullets. Then add one line, `So
 
 Delete: one line naming the document by the delete result's `data.displayName` (older CLIs: its name from the list). Confirm it is gone from the list, and add that the user's own file on disk was not touched.
 
-Group delete: one line naming the group by `data.displayName` and how many documents were deleted with it (the length of `data.deletedDocumentIds`). Confirm the group is gone from `documents groups`, and add that the user's own files on disk were not touched.
+Group delete: one line naming the group by `data.displayName` (on a replay it is the group ID, so use the name from the preview) and how many documents were deleted with it (the length of `data.deletedDocumentIds`). Confirm the group is gone from `documents groups`, and add that the user's own files on disk were not touched.
 
 ## Update the CLI
 
