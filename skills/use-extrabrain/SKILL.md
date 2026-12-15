@@ -1,6 +1,6 @@
 ---
 name: use-extrabrain
-description: "Manage ExtraBrain reference documents through the standalone extrabrain CLI. Use for importing local files, checking import progress, listing or searching documents, reading extracted text, exporting originals, deleting a document, or updating the CLI itself."
+description: "Manage ExtraBrain reference documents through the standalone extrabrain CLI. Use for importing local files, checking import progress, listing or searching documents, reading extracted text, exporting originals, deleting a document or a whole document group, or updating the CLI itself."
 ---
 
 # Use ExtraBrain
@@ -53,6 +53,10 @@ reject it with `UNKNOWN_FLAG`, and older CLIs ignore it and really delete.
 - Delete only with explicit user intent, one known document ID, and its current revision.
   On CLI 0.1.14 or newer, preview the delete with `--dry-run` first. On a revision conflict,
   reread metadata and confirm the changed target before retrying.
+- Delete a group only when the user asks to delete the group or all its documents: it deletes
+  every document in it. Preview it with `--dry-run --force-latest`, show the user the group
+  and its documents, and after they confirm, delete with `--revision` from the preview. See
+  [references/documents.md](references/documents.md).
 - Let the CLI manage import and deletion retry identifiers. Resume only with the returned
   resume ID for the same unchanged source files and import intent.
 
@@ -92,6 +96,8 @@ Next, I can:
 Questions about documents: answer first in a few bullets. Then add one line, `Sources: <document name> (<file name>), ...`. Say plainly when the documents do not contain the answer. Do not fill the gap from general knowledge without labeling it.
 
 Delete: one line naming the document by the delete result's `data.displayName` (older CLIs: its name from the list). Confirm it is gone from the list, and add that the user's own file on disk was not touched.
+
+Group delete: one line naming the group by `data.displayName` and how many documents were deleted with it (the length of `data.deletedDocumentIds`). Confirm the group is gone from `documents groups`, and add that the user's own files on disk were not touched.
 
 ## Update the CLI
 
