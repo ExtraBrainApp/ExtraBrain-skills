@@ -19,7 +19,7 @@ Work through these in order. Tell the user in one short line what you are doing 
    - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
    - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
-2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` A question raised early is often answered much later, so do not decide anything before you have read every page.
+2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` A question raised early is often answered much later, so do not decide anything before you have read every page. If the output says `NO TRANSCRIPT`, tell the user this session has no recording and offer to pick another one. Do not write the follow-up list.
 3. **List candidates.** Collect questions nobody answered, decisions that were deferred ("let's take it offline", "undecided"), and risks with no owner. The app's detected questions and facts are hints only. The transcript is the evidence.
 4. **Remove settled items.** For each candidate, search the later transcript for an answer, a decision, a done task, or an explicit owner with a date. Settled items go under **Settled later**. Also drop small talk, duplicates and low-impact items.
 5. **Check the draft** before you send it:

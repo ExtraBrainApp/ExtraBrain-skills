@@ -5,7 +5,7 @@ description: "Manage ExtraBrain reference documents through the standalone extra
 
 # Use ExtraBrain
 
-Use the first-party `extrabrain` CLI for reference documents, capability discovery, and updates. Session preparation, recording controls, profiles, history, settings, and desktop app updates require the ExtraBrain app UI.
+Use the first-party `extrabrain` CLI for reference documents, profiles, read-only session history, capability discovery, and updates. Session preparation, listening controls, settings, and desktop app updates require the ExtraBrain app UI.
 
 ## Establish the CLI contract
 

@@ -16,6 +16,10 @@ import { fileURLToPath } from 'node:url'
 const PAGE_CHARS = 8000 // stays under the tool-output limits of common agent harnesses
 const MERGE_GAP_MS = 8000
 const MERGE_MAX_CHARS = 600
+// A session can be continued later, and listening starts and stops inside it. A longer silence
+// between transcript rows than this is read as a new listening stretch.
+const STRETCH_GAP_MS = 5 * 60 * 1000
+const LONG_SPAN_SECONDS = 12 * 3600 // from here on, start to end is a continued session, not one recording
 
 const fail = (message, code = 1) => {
   process.stdout.write(`ERROR: ${message}\n`)
@@ -131,10 +135,33 @@ const date = (unix) => {
   const zone = `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone}`
 }
-const minutes = (meta) =>
-  meta.endedAt && meta.endedAt > meta.startedAt ? `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min` : 'length unknown'
-const summaryLine = (s) =>
-  `${s.id} | ${s.summaryTitle || '(untitled)'} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}`
+const plural = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`
+const span = (seconds) => {
+  if (seconds >= 86400) return plural(Math.round(seconds / 86400), 'day')
+  if (seconds >= 3600) return plural(Math.round(seconds / 3600), 'hour')
+  return plural(Math.max(1, Math.round(seconds / 60)), 'minute')
+}
+// A current app counts the transcript lines; zero means typed chat only. Otherwise only start and
+// end are known. The end moves every time listening stops, so a long span is a continued session,
+// and a session with typed chat only starts and ends at the same moment.
+const minutes = (meta) => {
+  if (meta.transcriptCount === 0) return 'no recording'
+  if (!Number.isFinite(meta.startedAt) || !Number.isFinite(meta.endedAt) || meta.endedAt < meta.startedAt) return 'length unknown'
+  const seconds = meta.endedAt - meta.startedAt
+  if (!seconds) return 'no recording'
+  return seconds < LONG_SPAN_SECONDS ? `${Math.max(1, Math.round(seconds / 60))} min` : `spans ${span(seconds)}`
+}
+// A current app names a session after its summary, first typed message or first action. Sessions
+// with no title at all are told apart by their date.
+const title = (s) => s.title || s.summaryTitle || (Number.isFinite(s.startedAt) ? `(untitled, ${date(s.startedAt)})` : '(untitled)')
+// A session continued later is listed by its last activity, so say when that was.
+const lastActive = (s) =>
+  Number.isFinite(s.lastActivityAt) && Number.isFinite(s.startedAt) && s.lastActivityAt - s.startedAt >= LONG_SPAN_SECONDS
+    ? ` | last active ${date(s.lastActivityAt)}`
+    : ''
+const summaryLine = (s) => `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}${lastActive(s)}`
+const SNIPPET_SOURCES = { summary: 'summary', transcripts: 'transcript', messages: 'typed message', analyses: 'answer', 'chat-turns': 'chat' }
+const matchLine = (s) => `\n    match${SNIPPET_SOURCES[s.snippetSource] ? ` in ${SNIPPET_SOURCES[s.snippetSource]}` : ''}: ${s.snippet.replace(/\s+/g, ' ').trim()}`
 
 const find = (words) => {
   preflight()
@@ -143,7 +170,7 @@ const find = (words) => {
   const items = page.items ?? []
   const label = query ? `Sessions matching "${query}"` : 'Most recent sessions'
   const lines = [`${label}: ${items.length} of ${page.totalCount ?? items.length} (newest first)`, 'id | title | started | length | status']
-  for (const s of items) lines.push(summaryLine(s) + (s.snippet && query ? `\n    match: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
+  for (const s of items) lines.push(summaryLine(s) + (s.snippet && query ? matchLine(s) : ''))
   if (!items.length) lines.push('No sessions found. Try other words, or run `find` with no words to see recent sessions.')
   process.stdout.write(lines.join('\n') + '\n')
 }
@@ -190,42 +217,80 @@ const read = (sessionId, pageNumber) => {
     }
     const transcript = readJsonl(join(dir, 'transcripts.jsonl'))
     const questions = readJsonl(join(dir, 'questions.jsonl'))
-    // Without a start time (a session still recording), count from the earliest record instead.
+    // Without a start time, count from the earliest record instead.
     const created = [...transcript, ...questions].map((r) => r.createdAt).filter(Number.isFinite)
     const base = Number.isFinite(meta.startedAt) ? meta.startedAt : created.length ? Math.min(...created) : NaN
+    const baseMs = Number.isFinite(base) ? base * 1000 : 0
     // Milliseconds from the start, or NaN when unknown; clock() prints NaN as --:--.
     const sinceStart = (createdAt) => (Number.isFinite(createdAt) ? Math.max(0, (createdAt - base) * 1000) : NaN)
-    const offset = (row) => (Number.isFinite(row.startTimeMs) ? row.startTimeMs : sinceStart(row.createdAt))
+    // The moment a row was said, in milliseconds. `createdAt` is the clock time; `startTimeMs` is
+    // rarely set, so it only stands in for a missing `createdAt` and breaks ties.
+    const moment = (row) =>
+      Number.isFinite(row.createdAt) ? row.createdAt * 1000 : Number.isFinite(row.startTimeMs) ? baseMs + row.startTimeMs : NaN
     // Rows without a time go last; the sort is stable, so ties keep their oldest-first order.
     const byTime = (key) => (a, b) => {
       const [x, y] = [key(a), key(b)].map((v) => (Number.isFinite(v) ? v : Infinity))
       return x === y ? 0 : x - y
     }
+    const byTie = (a, b) => (Number.isFinite(a.tie) && Number.isFinite(b.tie) ? a.tie - b.tie : 0)
     // The API returns newest first; reading needs oldest first.
     const rows = transcript
       .toReversed()
       .map((row) => ({
-        at: offset(row),
+        at: moment(row),
+        tie: row.startTimeMs,
         who: row.audioSource === 'microphone' ? 'You' : row.speaker || 'Other',
         text: text(row.content).replace(/\s+/g, ' ').trim()
       }))
       .filter((row) => row.text)
-      .sort(byTime((row) => row.at))
+      .sort((a, b) => byTime((row) => row.at)(a, b) || byTie(a, b))
+    // Split the rows into listening stretches. The first one counts from the session start when
+    // listening began with the session; every other one counts from its own first row.
+    const stretches = []
+    for (const row of rows) {
+      const last = stretches.at(-1)
+      if (Number.isFinite(row.at)) {
+        if (last && row.at - last.last <= STRETCH_GAP_MS) last.last = row.at
+        else {
+          const fromStart = !last && Number.isFinite(base) && row.at >= baseMs && row.at - baseMs <= STRETCH_GAP_MS
+          stretches.push({ start: fromStart ? baseMs : row.at, first: row.at, last: row.at })
+        }
+      }
+      row.stretch = Math.max(0, stretches.length - 1)
+    }
+    // Milliseconds from the start of the row's stretch, or NaN when the row has no time.
+    const inStretch = (row) => row.at - (stretches[row.stretch]?.start ?? NaN)
+    const questionClock = (createdAt) => {
+      if (!stretches.length || !Number.isFinite(createdAt)) return sinceStart(createdAt)
+      const stretch = stretches.findLast((s) => s.start <= createdAt * 1000)
+      return stretch ? createdAt * 1000 - stretch.start : 0
+    }
     const turns = []
     for (const row of rows) {
       const last = turns.at(-1)
-      if (last && last.who === row.who && row.at - last.end <= MERGE_GAP_MS && last.text.length + row.text.length < MERGE_MAX_CHARS) {
+      const sameTurn = last && last.who === row.who && last.stretch === row.stretch && row.at - last.end <= MERGE_GAP_MS
+      if (sameTurn && last.text.length + row.text.length < MERGE_MAX_CHARS) {
         last.text += ` ${row.text}`
         last.end = row.at
       } else turns.push({ ...row, end: row.at })
     }
+    const listenedMs = stretches.reduce((sum, s) => sum + s.last - s.first, 0)
+    const listened = `${Math.max(1, Math.round(listenedMs / 60000))} min${stretches.length > 1 ? ` of listening in ${stretches.length} stretches` : ''}`
+    const length = !rows.length ? 'no recording' : stretches.length ? listened : 'length unknown'
     const mine = rows.filter((r) => r.who === 'You').length
     const others = [...new Set(rows.filter((r) => r.who !== 'You').map((r) => r.who))]
+    // Present only when the CLI and the app both serve typed messages.
+    const typed = readJsonl(join(dir, 'messages.jsonl'))
+      .map((m) => ({ at: m.createdAt, text: (text(m.prompt) || m.actionName || '').replace(/\s+/g, ' ').trim() }))
+      .filter((m) => m.text)
+      .sort(byTime((m) => m.at))
     const header = [
       `SESSION ${meta.id}`,
-      `Title: ${meta.summaryTitle || '(untitled)'}`,
-      `Started: ${date(meta.startedAt)} (local time) | Length: ${minutes(meta)} | Status: ${meta.status}`,
-      `Transcript: ${rows.length} lines, ${mine} from your microphone ("You"), others: ${others.join(', ') || 'none'}`,
+      `Title: ${title(meta)}`,
+      `Started: ${date(meta.startedAt)} (local time) | Length: ${length} | Status: ${meta.status}`,
+      rows.length
+        ? `Transcript: ${rows.length} lines, ${mine} from your microphone ("You"), others: ${others.join(', ') || 'none'}`
+        : `NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review.${typed.length ? ` It holds ${plural(typed.length, 'typed message')} only.` : ''}`,
       meta.summaryDescription ? `App summary: ${meta.summaryDescription}` : null,
       `Complete export: ${manifest.retrieval?.complete === false ? 'NO, some records were unavailable' : 'yes'}`
     ].filter(Boolean)
@@ -233,7 +298,7 @@ const read = (sessionId, pageNumber) => {
     if (questions.length) {
       extras.push('', 'Questions the app detected (oldest first):')
       for (const q of questions.toReversed().sort(byTime((q) => q.createdAt)))
-        extras.push(`- [${clock(sinceStart(q.createdAt))}] ${text(q.questionText)}`)
+        extras.push(`- [${clock(questionClock(q.createdAt))}] ${text(q.questionText)}`)
     }
     const facts = readJsonl(join(dir, 'facts.jsonl')).filter((f) => f.status !== 'superseded')
     if (facts.length) {
@@ -241,7 +306,20 @@ const read = (sessionId, pageNumber) => {
       for (const f of facts.slice(0, 15)) extras.push(`- ${text(f.factText)}`)
       if (facts.length > 15) extras.push(`- (${facts.length - 15} more facts not shown; the transcript is the source of truth)`)
     }
-    const body = turns.map((t) => `[${clock(t.at)}] ${t.who}: ${t.text}`)
+    if (typed.length) {
+      extras.push('', 'What you typed or asked ExtraBrain (oldest first; not spoken):')
+      for (const m of typed.slice(0, 30)) extras.push(`- [${date(m.at)}] ${m.text.length > 300 ? `${m.text.slice(0, 300)}...` : m.text}`)
+      if (typed.length > 30) extras.push(`- (${typed.length - 30} more typed messages not shown)`)
+    }
+    const body = []
+    turns.forEach((turn, i) => {
+      if (turn.stretch > 0 && turn.stretch !== turns[i - 1]?.stretch) {
+        const { start } = stretches[turn.stretch]
+        const when = Number.isFinite(base) ? ` ${date(start / 1000)}` : ''
+        body.push(`--- Listening resumed${when} (${span((start - stretches[turn.stretch - 1].last) / 1000)} later) ---`)
+      }
+      body.push(`[${clock(inStretch(turn))}] ${turn.who}: ${turn.text}`)
+    })
     const pages = [[]]
     let size = 0
     for (const line of body) {
@@ -254,7 +332,9 @@ const read = (sessionId, pageNumber) => {
     }
     const page = Math.min(Math.max(1, pageNumber), pages.length)
     const out = page === 1 ? [...header, ...extras, ''] : [`SESSION ${meta.id} (continued)`]
-    out.push(`Transcript page ${page} of ${pages.length}. [mm:ss] is time from the start; "You" is the microphone.`)
+    if (rows.length) {
+      out.push(`Transcript page ${page} of ${pages.length}. [mm:ss] is time from the start of that listening stretch; "You" is the microphone.`)
+    }
     out.push(...pages[page - 1])
     out.push(
       page < pages.length

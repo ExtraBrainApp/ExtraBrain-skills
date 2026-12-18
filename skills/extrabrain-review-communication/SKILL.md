@@ -19,7 +19,7 @@ Work through these in order. Tell the user in one short line what you are doing 
    - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
    - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
-2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` before you judge anything.
+2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` before you judge anything. If the output says `NO TRANSCRIPT`, tell the user this session has no recording and offer to pick another one. Do not write the review.
 3. **Check who "You" is.** Before judging, note the names other speakers use when they reply to or address a "You" line, and any roles the "You" lines claim ("as our CTO", "I run infra"). Two or more different names or roles mean the microphone is shared. In that case, follow **When the microphone is shared** below and do not critique anyone. One name, or no names at all, means a single speaker.
 4. **Find evidence.** Look at how others reacted to the user: questions about what they meant, decisions they unblocked, deferrals ("let's take it offline"), being cut off. Use these reactions to judge:
    - Clarity: was the point clear?

@@ -111,7 +111,7 @@ test('read prints a sorted, merged transcript with header, questions and facts',
     [
       'SESSION s1',
       'Title: Vendor sync',
-      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: 30 min | Status: completed',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: 2 min | Status: completed',
       'Transcript: 6 lines, 3 from your microphone ("You"), others: Lee, Dana',
       'App summary: Weekly sync with the vendor.',
       'Complete export: yes',
@@ -123,7 +123,7 @@ test('read prints a sorted, merged transcript with header, questions and facts',
       'Facts the app noted:',
       '- Go-live is on the 20th.',
       '',
-      'Transcript page 1 of 1. [mm:ss] is time from the start; "You" is the microphone.',
+      'Transcript page 1 of 1. [mm:ss] is time from the start of that listening stretch; "You" is the microphone.',
       '[00:05] You: Hi everyone, thanks for joining.',
       '[00:20] Lee: [long text unavailable]',
       '[00:30] Dana: The long answer about the rollout.',
@@ -251,7 +251,7 @@ test('read a session without a start time keeps rows in order with clean times',
   assert.equal(result.stderr, '')
   assert.equal(result.status, 0)
   assert.doesNotMatch(result.stdout, /NaN/)
-  assert.match(result.stdout, /^Started: date unknown \(local time\) \| Length: length unknown/m)
+  assert.match(result.stdout, /^Started: date unknown \(local time\) \| Length: 1 min/m)
   assert.match(result.stdout, /^- \[00:30\] q\?$/m)
   assert.match(
     result.stdout,
@@ -305,4 +305,160 @@ test('read still retries an older CLI\'s untyped snapshot conflict', () => {
   const result = run({ meta: META, files: files(), conflicts: 1 }, ['read', 's1'])
   assert.equal(result.status, 0)
   assert.equal(result.calls.filter((call) => call.startsWith('sessions export')).length, 2)
+})
+
+// A continued session: listening ran at the start, then again two days later. Real rows have no
+// `startTimeMs`, only `createdAt`.
+const DAY = 24 * 3600
+const RESUMED = STARTED + 2 * DAY + 3600
+const CONTINUED = [
+  { createdAt: RESUMED + 205, audioSource: 'microphone', startTimeMs: null, content: 'Yes, all three.' },
+  { createdAt: RESUMED + 200, audioSource: 'system', speaker: 'Dana', startTimeMs: null, content: 'Did the tests pass?' },
+  { createdAt: RESUMED, audioSource: 'system', speaker: 'Dana', startTimeMs: null, content: 'Welcome back.' },
+  { createdAt: STARTED + 190, audioSource: 'microphone', startTimeMs: null, content: 'Talk on Thursday.' },
+  { createdAt: STARTED + 10, audioSource: 'system', speaker: 'Dana', startTimeMs: null, content: 'Let us start.' }
+]
+
+test('read restarts the clock at each listening stretch of a continued session', () => {
+  const meta = { ...META, endedAt: RESUMED + 205 }
+  const questions = jsonl([
+    { createdAt: RESUMED + 200, questionText: 'Did the tests pass?' },
+    { createdAt: STARTED + 60, questionText: 'Shall we start?' }
+  ])
+  const result = run({ meta, files: { ...files({ transcript: CONTINUED }), 'questions.jsonl': questions } }, ['read', 's1'])
+  assert.equal(result.stderr, '')
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /\| Length: 6 min of listening in 2 stretches \| Status: completed$/m)
+  assert.match(result.stdout, /^- \[01:00\] Shall we start\?\n- \[03:20\] Did the tests pass\?$/m)
+  assert.ok(
+    result.stdout.endsWith(
+      [
+        'Transcript page 1 of 1. [mm:ss] is time from the start of that listening stretch; "You" is the microphone.',
+        '[00:10] Dana: Let us start.',
+        '[03:10] You: Talk on Thursday.',
+        '--- Listening resumed Thu 29 Oct 2026, 10:05 UTC+00:00 (2 days later) ---',
+        '[00:00] Dana: Welcome back.',
+        '[03:20] Dana: Did the tests pass?',
+        '[03:25] You: Yes, all three.',
+        '--- End of transcript.',
+        ''
+      ].join('\n')
+    ),
+    result.stdout
+  )
+})
+
+test('read starts a new stretch only after a gap of more than 5 minutes, and names short gaps in minutes or hours', () => {
+  const at = (seconds, content) => ({ createdAt: STARTED + seconds, audioSource: 'system', speaker: 'Dana', content })
+  const transcript = [at(3 * 3600 + 1000, 'Four.'), at(1000, 'Three.'), at(300, 'Two.'), at(0, 'One.')]
+  const result = run({ meta: META, files: files({ transcript }) }, ['read', 's1'])
+  assert.match(
+    result.stdout,
+    /\n\[00:00\] Dana: One\.\n\[05:00\] Dana: Two\.\n--- Listening resumed Tue 27 Oct 2026, 09:21 UTC\+00:00 \(12 minutes later\) ---\n\[00:00\] Dana: Three\.\n--- Listening resumed Tue 27 Oct 2026, 12:21 UTC\+00:00 \(3 hours later\) ---\n\[00:00\] Dana: Four\.\n--- End/
+  )
+  assert.match(result.stdout, /\| Length: 5 min of listening in 3 stretches \|/)
+})
+
+test('read counts from the first row when listening began long after the session started', () => {
+  const transcript = [
+    { createdAt: STARTED + DAY + 30, audioSource: 'microphone', content: 'Second.' },
+    { createdAt: STARTED + DAY, audioSource: 'system', speaker: 'Dana', content: 'First.' }
+  ]
+  const result = run({ meta: META, files: files({ transcript }) }, ['read', 's1'])
+  assert.match(result.stdout, /\| Length: 1 min \|/)
+  assert.match(result.stdout, /\n\[00:00\] Dana: First\.\n\[00:30\] You: Second\.\n--- End/)
+  assert.doesNotMatch(result.stdout, /Listening resumed/)
+})
+
+test('read says plainly when a session has no transcript', () => {
+  const meta = { id: 's3', startedAt: STARTED, endedAt: STARTED, status: 'completed' }
+  const spec = { meta, files: { ...files({ transcript: [] }), 'transcripts.jsonl': '', 'questions.jsonl': '', 'facts.jsonl': '' } }
+  const result = run(spec, ['read', 's3'])
+  assert.equal(result.stderr, '')
+  assert.equal(result.status, 0)
+  assert.equal(
+    result.stdout,
+    [
+      'SESSION s3',
+      'Title: (untitled, Tue 27 Oct 2026, 09:05 UTC+00:00)',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: no recording | Status: completed',
+      'NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review.',
+      'Complete export: yes',
+      '',
+      '--- End of transcript.',
+      ''
+    ].join('\n')
+  )
+})
+
+test('find tells continued, typed-only and untitled sessions apart', () => {
+  const items = [
+    { id: 'a', summaryTitle: 'Long project', startedAt: STARTED, endedAt: STARTED + 3 * DAY + 600, status: 'completed' },
+    { id: 'b', summaryTitle: 'Same day', startedAt: STARTED, endedAt: STARTED + 14 * 3600, status: 'completed' },
+    { id: 'c', startedAt: STARTED, endedAt: STARTED, status: 'completed' },
+    { id: 'd', summaryTitle: 'Half a day', startedAt: STARTED, endedAt: STARTED + 12 * 3600 - 60, status: 'completed' },
+    { id: 'e', summaryTitle: 'Running', startedAt: STARTED, endedAt: null, status: 'recording' }
+  ]
+  const replies = {
+    'sessions list': { stdout: JSON.stringify({ code: 0, data: { items, totalCount: items.length }, message: 'ok' }), status: 0 }
+  }
+  const result = run({ replies }, ['find'])
+  assert.equal(result.status, 0)
+  const when = 'Tue 27 Oct 2026, 09:05 UTC+00:00'
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(2), [
+    `a | Long project | ${when} | spans 3 days | completed`,
+    `b | Same day | ${when} | spans 14 hours | completed`,
+    `c | (untitled, ${when}) | ${when} | no recording | completed`,
+    `d | Half a day | ${when} | 719 min | completed`,
+    `e | Running | ${when} | length unknown | recording`
+  ])
+})
+
+test('find uses the title, last activity and match source a current app returns', () => {
+  const items = [
+    { id: 'a', title: 'Budget chat', summaryTitle: null, startedAt: STARTED, endedAt: STARTED, lastActivityAt: STARTED + 2 * DAY, transcriptCount: 0, status: 'completed', snippet: 'the  budget', snippetSource: 'messages' },
+    { id: 'b', title: 'Vendor sync', summaryTitle: 'Vendor sync', startedAt: STARTED, endedAt: STARTED + 600, lastActivityAt: STARTED + 600, transcriptCount: 4, status: 'completed', snippet: 'budget', snippetSource: 'transcripts' }
+  ]
+  const replies = {
+    'sessions search': { stdout: JSON.stringify({ code: 0, data: { items, totalCount: items.length }, message: 'ok' }), status: 0 }
+  }
+  const result = run({ replies }, ['find', 'budget'])
+  assert.equal(result.status, 0)
+  const when = 'Tue 27 Oct 2026, 09:05 UTC+00:00'
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(2), [
+    `a | Budget chat | ${when} | no recording | completed | last active Thu 29 Oct 2026, 09:05 UTC+00:00`,
+    '    match in typed message: the budget',
+    `b | Vendor sync | ${when} | 10 min | completed`,
+    '    match in transcript: budget'
+  ])
+})
+
+test('read lists what was typed in a session with no transcript', () => {
+  const meta = { id: 's4', title: 'Budget chat', startedAt: STARTED, endedAt: STARTED, status: 'completed' }
+  const messages = [
+    { id: 'm2', prompt: { contentId: 'long-1' }, createdAt: STARTED + 120 },
+    { id: 'm1', prompt: 'What is  the budget?', createdAt: STARTED + 60 },
+    { id: 'm3', prompt: null, actionName: 'Summarize', createdAt: STARTED + 180 }
+  ]
+  const spec = { meta, files: { ...files({ transcript: [] }), 'transcripts.jsonl': '', 'questions.jsonl': '', 'facts.jsonl': '', 'messages.jsonl': jsonl(messages) } }
+  const result = run(spec, ['read', 's4'])
+  assert.equal(result.stderr, '')
+  assert.equal(
+    result.stdout,
+    [
+      'SESSION s4',
+      'Title: Budget chat',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: no recording | Status: completed',
+      'NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review. It holds 3 typed messages only.',
+      'Complete export: yes',
+      '',
+      'What you typed or asked ExtraBrain (oldest first; not spoken):',
+      '- [Tue 27 Oct 2026, 09:06 UTC+00:00] What is the budget?',
+      '- [Tue 27 Oct 2026, 09:07 UTC+00:00] The long answer about the rollout.',
+      '- [Tue 27 Oct 2026, 09:08 UTC+00:00] Summarize',
+      '',
+      '--- End of transcript.',
+      ''
+    ].join('\n')
+  )
 })

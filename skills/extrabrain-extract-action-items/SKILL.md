@@ -23,7 +23,7 @@ Work through these in order. Tell the user in one short line what you are doing 
    - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
    - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
-2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. If the output ends with `--- More`, run the command it prints until you reach `--- End of transcript.` Do not judge anything before you have read every page, because later talk can change or cancel a task.
+2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. If the output ends with `--- More`, run the command it prints until you reach `--- End of transcript.` Do not judge anything before you have read every page, because later talk can change or cancel a task. If the output says `NO TRANSCRIPT`, tell the user this session has no recording and offer to pick another one. Do not write the task list.
 3. **Find commitments.** Count only "You" lines that state a commitment, accept a task, or agree to an assignment ("Okay, I'll be secondary on-call").
    - Leave out tasks owned by other people.
    - Leave out ideas, brainstorming and open questions.
