@@ -413,3 +413,52 @@ test('find tells continued, typed-only and untitled sessions apart', () => {
     `e | Running | ${when} | length unknown | recording`
   ])
 })
+
+test('find uses the title, last activity and match source a current app returns', () => {
+  const items = [
+    { id: 'a', title: 'Budget chat', summaryTitle: null, startedAt: STARTED, endedAt: STARTED, lastActivityAt: STARTED + 2 * DAY, transcriptCount: 0, status: 'completed', snippet: 'the  budget', snippetSource: 'messages' },
+    { id: 'b', title: 'Vendor sync', summaryTitle: 'Vendor sync', startedAt: STARTED, endedAt: STARTED + 600, lastActivityAt: STARTED + 600, transcriptCount: 4, status: 'completed', snippet: 'budget', snippetSource: 'transcripts' }
+  ]
+  const replies = {
+    'sessions search': { stdout: JSON.stringify({ code: 0, data: { items, totalCount: items.length }, message: 'ok' }), status: 0 }
+  }
+  const result = run({ replies }, ['find', 'budget'])
+  assert.equal(result.status, 0)
+  const when = 'Tue 27 Oct 2026, 09:05 UTC+00:00'
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(2), [
+    `a | Budget chat | ${when} | no recording | completed | last active Thu 29 Oct 2026, 09:05 UTC+00:00`,
+    '    match in typed message: the budget',
+    `b | Vendor sync | ${when} | 10 min | completed`,
+    '    match in transcript: budget'
+  ])
+})
+
+test('read lists what was typed in a session with no transcript', () => {
+  const meta = { id: 's4', title: 'Budget chat', startedAt: STARTED, endedAt: STARTED, status: 'completed' }
+  const messages = [
+    { id: 'm2', prompt: { contentId: 'long-1' }, createdAt: STARTED + 120 },
+    { id: 'm1', prompt: 'What is  the budget?', createdAt: STARTED + 60 },
+    { id: 'm3', prompt: null, actionName: 'Summarize', createdAt: STARTED + 180 }
+  ]
+  const spec = { meta, files: { ...files({ transcript: [] }), 'transcripts.jsonl': '', 'questions.jsonl': '', 'facts.jsonl': '', 'messages.jsonl': jsonl(messages) } }
+  const result = run(spec, ['read', 's4'])
+  assert.equal(result.stderr, '')
+  assert.equal(
+    result.stdout,
+    [
+      'SESSION s4',
+      'Title: Budget chat',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: no recording | Status: completed',
+      'NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review. It holds 3 typed messages only.',
+      'Complete export: yes',
+      '',
+      'What you typed or asked ExtraBrain (oldest first; not spoken):',
+      '- [Tue 27 Oct 2026, 09:06 UTC+00:00] What is the budget?',
+      '- [Tue 27 Oct 2026, 09:07 UTC+00:00] The long answer about the rollout.',
+      '- [Tue 27 Oct 2026, 09:08 UTC+00:00] Summarize',
+      '',
+      '--- End of transcript.',
+      ''
+    ].join('\n')
+  )
+})

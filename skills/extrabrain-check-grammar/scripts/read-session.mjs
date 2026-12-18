@@ -141,17 +141,27 @@ const span = (seconds) => {
   if (seconds >= 3600) return plural(Math.round(seconds / 3600), 'hour')
   return plural(Math.max(1, Math.round(seconds / 60)), 'minute')
 }
-// Only start and end are known here. The end moves every time listening stops, so a long span is
-// a continued session, and a session with typed chat only starts and ends at the same moment.
+// A current app counts the transcript lines; zero means typed chat only. Otherwise only start and
+// end are known. The end moves every time listening stops, so a long span is a continued session,
+// and a session with typed chat only starts and ends at the same moment.
 const minutes = (meta) => {
+  if (meta.transcriptCount === 0) return 'no recording'
   if (!Number.isFinite(meta.startedAt) || !Number.isFinite(meta.endedAt) || meta.endedAt < meta.startedAt) return 'length unknown'
   const seconds = meta.endedAt - meta.startedAt
   if (!seconds) return 'no recording'
   return seconds < LONG_SPAN_SECONDS ? `${Math.max(1, Math.round(seconds / 60))} min` : `spans ${span(seconds)}`
 }
-// Sessions without a summary have no title; the date tells them apart.
-const title = (s) => s.summaryTitle || (Number.isFinite(s.startedAt) ? `(untitled, ${date(s.startedAt)})` : '(untitled)')
-const summaryLine = (s) => `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}`
+// A current app names a session after its summary, first typed message or first action. Sessions
+// with no title at all are told apart by their date.
+const title = (s) => s.title || s.summaryTitle || (Number.isFinite(s.startedAt) ? `(untitled, ${date(s.startedAt)})` : '(untitled)')
+// A session continued later is listed by its last activity, so say when that was.
+const lastActive = (s) =>
+  Number.isFinite(s.lastActivityAt) && Number.isFinite(s.startedAt) && s.lastActivityAt - s.startedAt >= LONG_SPAN_SECONDS
+    ? ` | last active ${date(s.lastActivityAt)}`
+    : ''
+const summaryLine = (s) => `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}${lastActive(s)}`
+const SNIPPET_SOURCES = { summary: 'summary', transcripts: 'transcript', messages: 'typed message', analyses: 'answer', 'chat-turns': 'chat' }
+const matchLine = (s) => `\n    match${SNIPPET_SOURCES[s.snippetSource] ? ` in ${SNIPPET_SOURCES[s.snippetSource]}` : ''}: ${s.snippet.replace(/\s+/g, ' ').trim()}`
 
 const find = (words) => {
   preflight()
@@ -160,7 +170,7 @@ const find = (words) => {
   const items = page.items ?? []
   const label = query ? `Sessions matching "${query}"` : 'Most recent sessions'
   const lines = [`${label}: ${items.length} of ${page.totalCount ?? items.length} (newest first)`, 'id | title | started | length | status']
-  for (const s of items) lines.push(summaryLine(s) + (s.snippet && query ? `\n    match: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
+  for (const s of items) lines.push(summaryLine(s) + (s.snippet && query ? matchLine(s) : ''))
   if (!items.length) lines.push('No sessions found. Try other words, or run `find` with no words to see recent sessions.')
   process.stdout.write(lines.join('\n') + '\n')
 }
@@ -269,13 +279,18 @@ const read = (sessionId, pageNumber) => {
     const length = !rows.length ? 'no recording' : stretches.length ? listened : 'length unknown'
     const mine = rows.filter((r) => r.who === 'You').length
     const others = [...new Set(rows.filter((r) => r.who !== 'You').map((r) => r.who))]
+    // Present only when the CLI and the app both serve typed messages.
+    const typed = readJsonl(join(dir, 'messages.jsonl'))
+      .map((m) => ({ at: m.createdAt, text: (text(m.prompt) || m.actionName || '').replace(/\s+/g, ' ').trim() }))
+      .filter((m) => m.text)
+      .sort(byTime((m) => m.at))
     const header = [
       `SESSION ${meta.id}`,
       `Title: ${title(meta)}`,
       `Started: ${date(meta.startedAt)} (local time) | Length: ${length} | Status: ${meta.status}`,
       rows.length
         ? `Transcript: ${rows.length} lines, ${mine} from your microphone ("You"), others: ${others.join(', ') || 'none'}`
-        : 'NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review.',
+        : `NO TRANSCRIPT: ExtraBrain was not listening in this session, so there is nothing spoken to review.${typed.length ? ` It holds ${plural(typed.length, 'typed message')} only.` : ''}`,
       meta.summaryDescription ? `App summary: ${meta.summaryDescription}` : null,
       `Complete export: ${manifest.retrieval?.complete === false ? 'NO, some records were unavailable' : 'yes'}`
     ].filter(Boolean)
@@ -290,6 +305,11 @@ const read = (sessionId, pageNumber) => {
       extras.push('', 'Facts the app noted:')
       for (const f of facts.slice(0, 15)) extras.push(`- ${text(f.factText)}`)
       if (facts.length > 15) extras.push(`- (${facts.length - 15} more facts not shown; the transcript is the source of truth)`)
+    }
+    if (typed.length) {
+      extras.push('', 'What you typed or asked ExtraBrain (oldest first; not spoken):')
+      for (const m of typed.slice(0, 30)) extras.push(`- [${date(m.at)}] ${m.text.length > 300 ? `${m.text.slice(0, 300)}...` : m.text}`)
+      if (typed.length > 30) extras.push(`- (${typed.length - 30} more typed messages not shown)`)
     }
     const body = []
     turns.forEach((turn, i) => {
