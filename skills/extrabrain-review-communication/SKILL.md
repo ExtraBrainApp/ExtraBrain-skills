@@ -16,9 +16,12 @@ Review how the user communicated in one ExtraBrain session. Look at clarity, spe
 Work through these in order. Tell the user in one short line what you are doing before a long read.
 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`, or `find` with no words for "latest". If exactly one session clearly matches, use it. If several match, show at most 5 as `1. Title — date · length`, ask which one, and stop.
-   - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
-   - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
-   - If no match is `completed`, say so, offer the newest one and stop.
+   - When the user says "latest", also with other words ("my latest standup"), use the `completed` match with a transcript that was listened to most recently instead of asking. Newer ExtraBrain apps list sessions by last activity, and typing in an old session moves it to the top without new spoken lines, so compare the `last listened` dates that `find` shows. Older apps show no such column; there, use the first such match in the list.
+   - `in_progress` means ExtraBrain is listening to the session now, so its transcript is still growing. `completed` means it is not listening, even if the session is open or is continued later.
+   - If you skipped a newer match that is still listening or has no transcript, say so in the line the output format has for it.
+   - If no `completed` match has a transcript, say so, offer the newest one and stop.
+   - When the user means the session open in ExtraBrain now ("this session", "the one I have open"), run `node "<this-skill-dir>/scripts/read-session.mjs" current` and use the session it shows. Older apps show only a session that is listening.
+   - A session with no transcript has no spoken lines to review, even when it has typed chat. Say so and offer another session.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` before you judge anything.
 3. **Check who "You" is.** Before judging, note the names other speakers use when they reply to or address a "You" line, and any roles the "You" lines claim ("as our CTO", "I run infra"). Two or more different names or roles mean the microphone is shared. In that case, follow **When the microphone is shared** below and do not critique anyone. One name, or no names at all, means a single speaker.
 4. **Find evidence.** Look at how others reacted to the user: questions about what they meant, decisions they unblocked, deferrals ("let's take it offline"), being cut off. Use these reactions to judge:
@@ -42,7 +45,7 @@ Always use this structure. It reads well both as rendered Markdown and as raw te
 ```
 **Communication review · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines (<M> yours)
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has no transcript>.>
 
 Overall: <2 sentences: your main strength, and the one habit that would most improve your impact>
 
@@ -73,7 +76,7 @@ Do not critique anyone. Reply with this instead:
 ```
 **Communication review · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has no transcript>.>
 
 Several different people spoke into your microphone, so I can't tell which lines are yours.
 

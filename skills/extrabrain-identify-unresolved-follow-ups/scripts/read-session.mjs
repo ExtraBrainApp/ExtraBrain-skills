@@ -3,6 +3,7 @@
 // chronological transcript that any agent can read in a terminal.
 //
 //   node read-session.mjs find [words...]        recent sessions, or sessions matching the words
+//   node read-session.mjs current                the session open in the app, or the one listening
 //   node read-session.mjs read <session-id> [--page <n>]
 //
 // Read-only: it runs `extrabrain --json` session commands, exports into a new private
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 const PAGE_CHARS = 8000 // stays under the tool-output limits of common agent harnesses
 const MERGE_GAP_MS = 8000
 const MERGE_MAX_CHARS = 600
+const PART_GAP_S = 120 // listening that started this much later is a new part of the session
 
 const fail = (message, code = 1) => {
   process.stdout.write(`ERROR: ${message}\n`)
@@ -111,6 +113,7 @@ const preflight = () => {
   if (caps.sessionApiVersion !== 'v1' || !caps.capabilities?.sessionData) {
     fail('This ExtraBrain app does not share session history yet. Update the app, then try again.', 8)
   }
+  return caps
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -131,10 +134,36 @@ const date = (unix) => {
   const zone = `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone}`
 }
-const minutes = (meta) =>
-  meta.endedAt && meta.endedAt > meta.startedAt ? `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min` : 'length unknown'
+// Newer apps send `title` (the summary title, else the first typed message), `lastActivityAt`,
+// `pinnedAt` and `transcriptCount`. Older apps send none of them, and their output stays as it was.
+const title = (s) => s.title || s.summaryTitle || '(untitled)'
+const newerApp = (s) => s.lastActivityAt !== undefined
+// `status` and `endedAt` describe listening: `in_progress` while ExtraBrain listens, and `endedAt`
+// is when listening last stopped. In a newer app a session can be continued days later, so a long
+// span is not its length.
+const CONTINUED_SPAN_S = 6 * 3600
+const minutes = (meta) => {
+  if (!(meta.endedAt && meta.endedAt > meta.startedAt)) return 'length unknown'
+  if (newerApp(meta) && meta.endedAt - meta.startedAt > CONTINUED_SPAN_S) return 'continued later, length unknown'
+  return `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min`
+}
+const TYPED_MAX_CHARS = 1500
+const TYPED_MAX_MESSAGES = 20
+// `transcriptCount` counts spoken lines only, so 0 is also a session that just started listening.
+// Summaries have no typed chat count; only a search match in typed chat proves it is there.
+const noTranscript = (s) =>
+  s.status === 'in_progress' ? 'no transcript yet' : s.snippetSource === 'messages' ? 'no transcript, typed chat' : 'no transcript'
+const notes = (s) => [s.pinnedAt ? 'pinned' : null, s.transcriptCount === 0 ? noTranscript(s) : null].filter(Boolean).join(', ') || '-'
+// Typing moves a session up the list without adding spoken lines, so newer apps also show when
+// listening last stopped: the skills pick the latest meeting by that, not by list position.
+const lastListened = (s) => (s.status === 'in_progress' ? 'listening now' : s.transcriptCount === 0 ? '-' : date(s.endedAt))
+const COLUMNS = 'id | title | started | length | status'
+const NEWER_COLUMNS = 'id | title | started | last listened | last active | length | status | notes'
 const summaryLine = (s) =>
-  `${s.id} | ${s.summaryTitle || '(untitled)'} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}`
+  newerApp(s)
+    ? `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${lastListened(s)} | ${date(s.lastActivityAt)} | ${minutes(s)} | ${s.status} | ${notes(s)}`
+    : `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}`
+const SNIPPET_SOURCES = { summary: 'app summary', transcripts: 'transcript', messages: 'typed chat', analyses: 'app answer', 'chat-turns': 'chat' }
 
 const find = (words) => {
   preflight()
@@ -142,9 +171,37 @@ const find = (words) => {
   const page = query ? cli(['sessions', 'search', '--limit', '10', query]) : cli(['sessions', 'list', '--limit', '10'])
   const items = page.items ?? []
   const label = query ? `Sessions matching "${query}"` : 'Most recent sessions'
-  const lines = [`${label}: ${items.length} of ${page.totalCount ?? items.length} (newest first)`, 'id | title | started | length | status']
-  for (const s of items) lines.push(summaryLine(s) + (s.snippet && query ? `\n    match: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
+  // Newer apps order by last activity, so a session continued today comes before one started yesterday.
+  const lines = items.some(newerApp)
+    ? [`${label}: ${items.length} of ${page.totalCount ?? items.length} (most recently active first)`, NEWER_COLUMNS]
+    : [`${label}: ${items.length} of ${page.totalCount ?? items.length} (newest first)`, COLUMNS]
+  for (const s of items) {
+    const source = s.snippetSource ? ` (${SNIPPET_SOURCES[s.snippetSource] ?? s.snippetSource})` : ''
+    lines.push(summaryLine(s) + (s.snippet && query ? `\n    match${source}: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
+  }
   if (!items.length) lines.push('No sessions found. Try other words, or run `find` with no words to see recent sessions.')
+  process.stdout.write(lines.join('\n') + '\n')
+}
+
+// Newer apps tell the session open in the app (`selectedSessionId`) apart from the one receiving
+// audio (`activeSessionId`). Older apps send only `activeSessionId`, which is null when not listening.
+const current = () => {
+  preflight()
+  const now = cli(['sessions', 'current'])
+  const selected = now.selectedSessionId ?? null
+  const active = now.activeSessionId ?? null
+  const lines = []
+  const show = (label, id) => {
+    const s = cli(['sessions', 'get', id])
+    lines.push(label, newerApp(s) ? NEWER_COLUMNS : COLUMNS, summaryLine(s))
+  }
+  // CLI 0.1.17 and newer fill selectedSessionId from activeSessionId on older apps and say so.
+  if (now.selectedSessionId !== undefined && now.selectionReported !== false) {
+    if (selected) show(`Session open in the app${selected === active ? ', listening now' : ''}:`, selected)
+    else lines.push('No session is open in the app.')
+    if (active && active !== selected) show('Session listening now (not the one open in the app):', active)
+  } else if (active) show('Session listening now:', active)
+  else lines.push('No session is listening now. This ExtraBrain app reports only a session that is listening; run `find` to pick one.')
   process.stdout.write(lines.join('\n') + '\n')
 }
 
@@ -193,9 +250,39 @@ const read = (sessionId, pageNumber) => {
     // Without a start time (a session still recording), count from the earliest record instead.
     const created = [...transcript, ...questions].map((r) => r.createdAt).filter(Number.isFinite)
     const base = Number.isFinite(meta.startedAt) ? meta.startedAt : created.length ? Math.min(...created) : NaN
-    // Milliseconds from the start, or NaN when unknown; clock() prints NaN as --:--.
-    const sinceStart = (createdAt) => (Number.isFinite(createdAt) ? Math.max(0, (createdAt - base) * 1000) : NaN)
-    const offset = (row) => (Number.isFinite(row.startTimeMs) ? row.startTimeMs : sinceStart(row.createdAt))
+    // A session can be continued later. Each time listening starts, `startTimeMs` counts from zero
+    // again, so rows that have both times are grouped into parts by when their count started
+    // (`createdAt` minus the row's end, or its start when the end is unknown). Part 1 counts from
+    // the session start, later parts from their own.
+    const anchorOf = (r) =>
+      Number.isFinite(r.startTimeMs) && Number.isFinite(r.createdAt)
+        ? r.createdAt - (Number.isFinite(r.endTimeMs) && r.endTimeMs >= r.startTimeMs ? r.endTimeMs : r.startTimeMs) / 1000
+        : NaN
+    const anchors = transcript
+      .map(anchorOf)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b)
+    // In a newer app a session can be typed in first and listened to later, so date the first
+    // listening run too when it started well after the session.
+    const lateStart = newerApp(meta) && anchors.length > 0 && anchors[0] - base > PART_GAP_S
+    const partStarts = [lateStart ? anchors[0] : base]
+    anchors.forEach((anchor, i) => {
+      if (i && anchor - anchors[i - 1] > PART_GAP_S) partStarts.push(anchor)
+    })
+    // Index of the last part that started at or before this time; part 1 when unknown.
+    const partAt = (time) => {
+      let part = 0
+      for (let i = 1; i < partStarts.length; i++) if (Number.isFinite(time) && time >= partStarts[i] - 1) part = i
+      return part
+    }
+    // Milliseconds from the start of the row's part, or NaN when unknown; clock() prints NaN as --:--.
+    const sincePartStart = (createdAt, part) =>
+      Number.isFinite(createdAt) ? Math.max(0, (createdAt - partStarts[part]) * 1000) : NaN
+    const place = (row) => {
+      const anchor = anchorOf(row)
+      const part = partAt(Number.isFinite(anchor) ? anchor : row.createdAt)
+      return { part, at: Number.isFinite(row.startTimeMs) ? row.startTimeMs : sincePartStart(row.createdAt, part) }
+    }
     // Rows without a time go last; the sort is stable, so ties keep their oldest-first order.
     const byTime = (key) => (a, b) => {
       const [x, y] = [key(a), key(b)].map((v) => (Number.isFinite(v) ? v : Infinity))
@@ -205,35 +292,70 @@ const read = (sessionId, pageNumber) => {
     const rows = transcript
       .toReversed()
       .map((row) => ({
-        at: offset(row),
+        ...place(row),
         who: row.audioSource === 'microphone' ? 'You' : row.speaker || 'Other',
         text: text(row.content).replace(/\s+/g, ' ').trim()
       }))
       .filter((row) => row.text)
       .sort(byTime((row) => row.at))
+      .sort((a, b) => a.part - b.part)
     const turns = []
     for (const row of rows) {
       const last = turns.at(-1)
-      if (last && last.who === row.who && row.at - last.end <= MERGE_GAP_MS && last.text.length + row.text.length < MERGE_MAX_CHARS) {
+      if (last && last.part === row.part && last.who === row.who && row.at - last.end <= MERGE_GAP_MS && last.text.length + row.text.length < MERGE_MAX_CHARS) {
         last.text += ` ${row.text}`
         last.end = row.at
       } else turns.push({ ...row, end: row.at })
     }
+    const parts = partStarts.length
+    const stamp = (part, at) => (parts > 1 ? `[part ${part + 1}, ${clock(at)}]` : `[${clock(at)}]`)
     const mine = rows.filter((r) => r.who === 'You').length
     const others = [...new Set(rows.filter((r) => r.who !== 'You').map((r) => r.who))]
+    // CLI 0.1.17 and newer export typed chat as messages.jsonl when the app serves it. Older CLIs
+    // leave it out, so only the count from `sessions get` says it exists.
+    const typed = existsSync(join(dir, 'messages.jsonl')) ? readJsonl(join(dir, 'messages.jsonl')) : null
+    const typedMessages = typed ? typed.length : Number.isFinite(meta.counts?.messages) ? meta.counts.messages : 0
+    const listened = parts > 1 || lateStart ? partStarts.map((_, i) => Math.max(0, ...rows.filter((r) => r.part === i && Number.isFinite(r.at)).map((r) => r.at))) : []
+    const atLeast = `at least ${Math.max(1, Math.round(listened.reduce((a, b) => a + b, 0) / 60000))} min`
+    const length = parts > 1 ? `${atLeast} in ${parts} parts` : lateStart ? atLeast : minutes(meta)
     const header = [
       `SESSION ${meta.id}`,
-      `Title: ${meta.summaryTitle || '(untitled)'}`,
-      `Started: ${date(meta.startedAt)} (local time) | Length: ${minutes(meta)} | Status: ${meta.status}`,
+      `Title: ${title(meta)}`,
+      newerApp(meta)
+        ? `Started: ${date(meta.startedAt)} (local time) | Last active: ${date(meta.lastActivityAt)} | Length: ${length} | Status: ${meta.status}${meta.pinnedAt ? ' | Pinned' : ''}`
+        : `Started: ${date(meta.startedAt)} (local time) | Length: ${minutes(meta)} | Status: ${meta.status}`,
+      parts > 1
+        ? `Listened ${parts} times: ${partStarts.map((start, i) => `part ${i + 1} started ${date(start)}`).join('; ')}. Times count from the start of each part.`
+        : lateStart
+          ? `Listening started ${date(partStarts[0])}, after the session was started. Times count from there.`
+          : null,
       `Transcript: ${rows.length} lines, ${mine} from your microphone ("You"), others: ${others.join(', ') || 'none'}`,
+      typedMessages
+        ? `Typed chat: ${typedMessages} message${typedMessages === 1 ? '' : 's'} typed in the app, ${
+            typed ? 'listed below, not part of the transcript' : 'not shown: this extrabrain CLI can not read typed chat, and `extrabrain update` adds it'
+          }.`
+        : null,
       meta.summaryDescription ? `App summary: ${meta.summaryDescription}` : null,
       `Complete export: ${manifest.retrieval?.complete === false ? 'NO, some records were unavailable' : 'yes'}`
     ].filter(Boolean)
     const extras = []
     if (questions.length) {
       extras.push('', 'Questions the app detected (oldest first):')
-      for (const q of questions.toReversed().sort(byTime((q) => q.createdAt)))
-        extras.push(`- [${clock(sinceStart(q.createdAt))}] ${text(q.questionText)}`)
+      for (const q of questions.toReversed().sort(byTime((q) => q.createdAt))) {
+        const part = partAt(q.createdAt)
+        extras.push(`- ${stamp(part, sincePartStart(q.createdAt, part))} ${text(q.questionText)}`)
+      }
+    }
+    if (typed?.length) {
+      extras.push('', 'Chat typed in the app (oldest first):')
+      const sorted = typed.toReversed().sort(byTime((m) => m.createdAt))
+      for (const m of sorted.slice(0, TYPED_MAX_MESSAGES)) {
+        const prompt = text(m.prompt).replace(/\s+/g, ' ').trim()
+        const shown = prompt.length > TYPED_MAX_CHARS ? `${prompt.slice(0, TYPED_MAX_CHARS)} [${prompt.length - TYPED_MAX_CHARS} more characters]` : prompt
+        const action = typeof m.actionName === 'string' && m.actionName ? `(action: ${m.actionName}) ` : ''
+        extras.push(`- ${date(m.createdAt)}: ${action}${shown || '(empty)'}`)
+      }
+      if (sorted.length > TYPED_MAX_MESSAGES) extras.push(`- (${sorted.length - TYPED_MAX_MESSAGES} more typed messages not shown)`)
     }
     const facts = readJsonl(join(dir, 'facts.jsonl')).filter((f) => f.status !== 'superseded')
     if (facts.length) {
@@ -241,7 +363,20 @@ const read = (sessionId, pageNumber) => {
       for (const f of facts.slice(0, 15)) extras.push(`- ${text(f.factText)}`)
       if (facts.length > 15) extras.push(`- (${facts.length - 15} more facts not shown; the transcript is the source of truth)`)
     }
-    const body = turns.map((t) => `[${clock(t.at)}] ${t.who}: ${t.text}`)
+    const body = []
+    for (const [i, t] of turns.entries()) {
+      if (parts > 1 && t.part !== turns[i - 1]?.part) body.push(`--- Part ${t.part + 1}, started ${date(partStarts[t.part])}`)
+      body.push(`${stamp(t.part, t.at)} ${t.who}: ${t.text}`)
+    }
+    if (!rows.length && typedMessages) {
+      body.push(
+        typed
+          ? '(No transcript. This session holds only the typed chat listed above.)'
+          : '(No transcript. This session holds only chat typed in the app, which this extrabrain CLI can not read.)'
+      )
+    } else if (!rows.length && newerApp(meta)) {
+      body.push(meta.status === 'in_progress' ? '(No transcript yet. ExtraBrain is listening, and nothing has been transcribed.)' : '(No transcript and no typed chat.)')
+    }
     const pages = [[]]
     let size = 0
     for (const line of body) {
@@ -254,7 +389,9 @@ const read = (sessionId, pageNumber) => {
     }
     const page = Math.min(Math.max(1, pageNumber), pages.length)
     const out = page === 1 ? [...header, ...extras, ''] : [`SESSION ${meta.id} (continued)`]
-    out.push(`Transcript page ${page} of ${pages.length}. [mm:ss] is time from the start; "You" is the microphone.`)
+    out.push(
+      `Transcript page ${page} of ${pages.length}. [mm:ss] is time from the start${parts > 1 ? ' of its part' : lateStart ? ' of listening' : ''}; "You" is the microphone.`
+    )
     out.push(...pages[page - 1])
     out.push(
       page < pages.length
@@ -269,7 +406,8 @@ const read = (sessionId, pageNumber) => {
 
 const [command, ...rest] = process.argv.slice(2)
 if (command === 'find') find(rest)
+else if (command === 'current' && !rest.length) current()
 else if (command === 'read' && rest[0]) {
   const at = rest.indexOf('--page')
   read(rest[0], at >= 0 ? Number(rest[at + 1]) || 1 : 1)
-} else fail('Usage: node read-session.mjs find [words...] | read <session-id> [--page <n>]', 2)
+} else fail('Usage: node read-session.mjs find [words...] | current | read <session-id> [--page <n>]', 2)
