@@ -20,16 +20,18 @@ Work through these in order. Tell the user in one short line what you are doing 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`. Run `find` with no words when the user says "latest" or names no session.
    - If exactly one session clearly matches, use it.
    - If several match, show at most 5 as `1. Title — date · length` and ask which one. Then stop.
-   - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
-   - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
+   - When the user says "latest", also with other words ("my latest standup"), use the first `completed` match that has a transcript instead of asking. `find` lists the most recent sessions first. Newer ExtraBrain apps order them by last activity, so a session continued today comes before one started yesterday.
+   - If you skipped a newer match that is not `completed` or has only typed chat, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
+   - When the user means the session open in ExtraBrain now ("this session", "the one I have open"), run `node "<this-skill-dir>/scripts/read-session.mjs" current` and use the session it shows. Older apps show only a session that is listening.
+   - A session with no transcript, only typed chat, has nothing to read here, because the CLI can not read typed chat yet. Say so and offer another session.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. If the output ends with `--- More`, run the command it prints until you reach `--- End of transcript.` Do not judge anything before you have read every page, because later talk can change or cancel a task.
 3. **Find commitments.** Count only "You" lines that state a commitment, accept a task, or agree to an assignment ("Okay, I'll be secondary on-call").
    - Leave out tasks owned by other people.
    - Leave out ideas, brainstorming and open questions.
    - Leave out tentative offers ("I can probably help, let me check"). List these under **Not counted**.
    - If a later line cancels a task or hands it to someone else, drop it.
-4. **Resolve due dates.** Work out relative dates from the session's start date, for example "by Wednesday" in a meeting on Tue 27 Oct becomes `due Wed 28 Oct`. If the date is unclear, keep the user's words: `due "next Friday" (likely Fri 6 Nov)`. If no time was given, write `no date given`.
+4. **Resolve due dates.** Work out relative dates from the day the line was said: the session's start date, or the start date of its part when `read` shows the session in parts. For example "by Wednesday" in a meeting on Tue 27 Oct becomes `due Wed 28 Oct`. If the date is unclear, keep the user's words: `due "next Friday" (likely Fri 6 Nov)`. If no time was given, write `no date given`.
 5. **Check the draft** before you send it:
    - Every item has a "You" quote and a `mm:ss` time copied from the transcript.
    - No internal IDs appear, such as session IDs, row IDs or snapshots.
@@ -46,7 +48,7 @@ Always use this structure. It reads well both as rendered Markdown and as raw te
 ```
 **Action items · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain still marks it as in progress | it has only typed chat, which I can not read yet>.>
 
 You committed to <count> things.
 

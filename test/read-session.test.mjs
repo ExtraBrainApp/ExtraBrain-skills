@@ -306,3 +306,160 @@ test('read still retries an older CLI\'s untyped snapshot conflict', () => {
   assert.equal(result.status, 0)
   assert.equal(result.calls.filter((call) => call.startsWith('sessions export')).length, 2)
 })
+
+// ---- Newer apps: title, last activity, pins, typed chat and continued sessions ----------------
+
+const ok = (data) => ({ stdout: JSON.stringify({ code: 0, data, message: 'ok' }), status: 0 })
+// Fri 18 Dec 2026 09:00 UTC, four days after a session that started Mon 14 Dec 10:00 UTC
+const RESUMED = Date.UTC(2026, 11, 18, 9, 0) / 1000
+const FIRST = Date.UTC(2026, 11, 14, 10, 0) / 1000
+const NEWER_FIELDS = { title: 'Vendor sync', lastActivityAt: STARTED + 30 * 60, pinnedAt: null, transcriptCount: 6 }
+
+test('find on a newer app shows last activity, pins and typed-only sessions, most recently active first', () => {
+  const items = [
+    { ...META, id: 'cont', title: 'Roadmap review', summaryTitle: 'Roadmap review', startedAt: FIRST, endedAt: FIRST + 1800, lastActivityAt: RESUMED + 160, pinnedAt: null, transcriptCount: 10 },
+    { ...META, id: 'typed', title: 'Draft a budget plan', summaryTitle: null, summaryDescription: null, startedAt: RESUMED - 1800, endedAt: RESUMED - 1800, lastActivityAt: RESUMED - 1784, pinnedAt: null, transcriptCount: 0, snippet: 'Draft a budget plan', snippetSource: 'messages' },
+    { ...META, ...NEWER_FIELDS, pinnedAt: RESUMED - 86400 }
+  ]
+  const list = run({ replies: { 'sessions list': ok({ items, totalCount: 3 }) } }, ['find'])
+  assert.equal(list.status, 0)
+  assert.equal(
+    list.stdout,
+    [
+      'Most recent sessions: 3 of 3 (most recently active first)',
+      'id | title | started | last active | length | status | notes',
+      'cont | Roadmap review | Mon 14 Dec 2026, 10:00 UTC+00:00 | Fri 18 Dec 2026, 09:02 UTC+00:00 | 30 min | completed | -',
+      'typed | Draft a budget plan | Fri 18 Dec 2026, 08:30 UTC+00:00 | Fri 18 Dec 2026, 08:30 UTC+00:00 | length unknown | completed | no transcript, typed chat only',
+      's1 | Vendor sync | Tue 27 Oct 2026, 09:05 UTC+00:00 | Tue 27 Oct 2026, 09:35 UTC+00:00 | 30 min | completed | pinned',
+      ''
+    ].join('\n')
+  )
+  const search = run({ replies: { 'sessions search': ok({ items: [items[1]], totalCount: 1 }) } }, ['find', 'budget'])
+  assert.match(search.stdout, /^typed \| Draft a budget plan \|.*\| no transcript, typed chat only\n {4}match \(typed chat\): Draft a budget plan$/m)
+})
+
+test('find on an older app keeps the old columns and wording', () => {
+  const list = run({ replies: { 'sessions list': ok({ items: [META], totalCount: 1 }) } }, ['find'])
+  assert.equal(
+    list.stdout,
+    ['Most recent sessions: 1 of 1 (newest first)', 'id | title | started | length | status', 's1 | Vendor sync | Tue 27 Oct 2026, 09:05 UTC+00:00 | 30 min | completed', ''].join('\n')
+  )
+  const search = run({ replies: { 'sessions search': ok({ items: [{ ...META, snippet: 'the rollout' }], totalCount: 1 }) } }, ['find', 'rollout'])
+  assert.match(search.stdout, /\n {4}match: the rollout\n$/)
+})
+
+test('read on a newer app shows last activity and the pin, and keeps the transcript as before', () => {
+  const old = run({ meta: META, files: files() }, ['read', 's1'])
+  const newer = run({ meta: { ...META, ...NEWER_FIELDS, pinnedAt: RESUMED, counts: { transcripts: 6, messages: 0 } }, files: files() }, ['read', 's1'])
+  assert.equal(newer.status, 0)
+  assert.equal(
+    newer.stdout,
+    old.stdout.replace(
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Length: 30 min | Status: completed',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Last active: Tue 27 Oct 2026, 09:35 UTC+00:00 | Length: 30 min | Status: completed | Pinned'
+    )
+  )
+})
+
+test('read names a typed-only session by its title and says its typed chat can not be read yet', () => {
+  const meta = { ...META, summaryTitle: null, summaryDescription: null, endedAt: STARTED, ...NEWER_FIELDS, title: 'Draft a budget plan', lastActivityAt: STARTED + 16, transcriptCount: 0, counts: { transcripts: 0, messages: 1, analyses: 1 } }
+  const result = run({ meta, files: { ...files({ transcript: [] }), 'questions.jsonl': '', 'facts.jsonl': '' } }, ['read', 's1'])
+  assert.equal(result.status, 0)
+  assert.equal(
+    result.stdout,
+    [
+      'SESSION s1',
+      'Title: Draft a budget plan',
+      'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Last active: Tue 27 Oct 2026, 09:05 UTC+00:00 | Length: length unknown | Status: completed',
+      'Transcript: 0 lines, 0 from your microphone ("You"), others: none',
+      'Typed chat: 1 message typed in the app, not shown. The extrabrain CLI can not read typed chat yet.',
+      'Complete export: yes',
+      '',
+      'Transcript page 1 of 1. [mm:ss] is time from the start; "You" is the microphone.',
+      '(No transcript. This session holds only chat typed in the app, which the extrabrain CLI can not read yet.)',
+      '--- End of transcript.',
+      ''
+    ].join('\n')
+  )
+})
+
+test('read splits a continued session into parts instead of mixing them by time', () => {
+  // Each listening run counts startTimeMs from zero; createdAt tells the runs apart.
+  const row = (start, ms, who, content) => ({ startTimeMs: ms, createdAt: start + ms / 1000 + 2, audioSource: who === 'You' ? 'microphone' : 'system', speaker: who === 'You' ? null : who, content })
+  const transcript = [
+    row(RESUMED, 6000, 'You', 'and the dashboard.'),
+    row(RESUMED, 4000, 'You', 'I will send the decision'),
+    row(RESUMED, 1000, 'Maya', 'Picking this up again.'),
+    row(FIRST, 7000, 'You', 'the list by Wednesday.'),
+    row(FIRST, 5000, 'You', 'I will draft'),
+    row(FIRST, 2000, 'Maya', 'Roadmap review.')
+  ]
+  const meta = { ...META, startedAt: FIRST, endedAt: FIRST + 1800, title: 'Roadmap review', lastActivityAt: RESUMED + 8, pinnedAt: null, transcriptCount: 6 }
+  const questions = jsonl([{ createdAt: RESUMED + 90, questionText: 'Which vendor?' }, { createdAt: FIRST + 40, questionText: 'Who drafts?' }])
+  const result = run({ meta, files: { ...files({ transcript }), 'questions.jsonl': questions, 'facts.jsonl': '' } }, ['read', 's1'])
+  assert.equal(result.status, 0)
+  assert.match(
+    result.stdout,
+    /^Listened 2 times: part 1 started Mon 14 Dec 2026, 10:00 UTC\+00:00; part 2 started Fri 18 Dec 2026, 09:00 UTC\+00:00\. Times count from the start of each part\.$/m
+  )
+  // A later part starts when its first row was saved, so its question times can run a second or two short.
+  assert.match(result.stdout, /\n- \[part 1, 00:40\] Who drafts\?\n- \[part 2, 01:28\] Which vendor\?\n/)
+  assert.match(
+    result.stdout,
+    new RegExp(
+      [
+        'Transcript page 1 of 1\\. \\[mm:ss\\] is time from the start of its part; "You" is the microphone\\.',
+        '--- Part 1, started Mon 14 Dec 2026, 10:00 UTC\\+00:00',
+        '\\[part 1, 00:02\\] Maya: Roadmap review\\.',
+        '\\[part 1, 00:05\\] You: I will draft the list by Wednesday\\.',
+        '--- Part 2, started Fri 18 Dec 2026, 09:00 UTC\\+00:00',
+        '\\[part 2, 00:01\\] Maya: Picking this up again\\.',
+        '\\[part 2, 00:04\\] You: I will send the decision and the dashboard\\.',
+        '--- End of transcript\\.'
+      ].join('\\n')
+    )
+  )
+})
+
+test('read keeps one recording in one part when rows were saved a little late', () => {
+  const transcript = [
+    { startTimeMs: 600000, createdAt: STARTED + 600 + 40, audioSource: 'system', speaker: 'Dana', content: 'Later.' },
+    { startTimeMs: 1000, createdAt: STARTED + 3, audioSource: 'microphone', content: 'Early.' }
+  ]
+  const result = run({ meta: META, files: files({ transcript }) }, ['read', 's1'])
+  assert.doesNotMatch(result.stdout, /part|Listened/)
+  assert.match(result.stdout, /\n\[00:01\] You: Early\.\n\[10:00\] Dana: Later\.\n/)
+})
+
+const current = (now, meta = { ...META, ...NEWER_FIELDS }) => run({ meta, replies: { 'sessions current': ok(now) } }, ['current'])
+
+test('current shows the session open in a newer app, apart from the one listening', () => {
+  const open = current({ activeSessionId: null, selectedSessionId: 's1', isListening: false })
+  assert.equal(open.status, 0)
+  assert.equal(
+    open.stdout,
+    [
+      'Session open in the app:',
+      'id | title | started | last active | length | status | notes',
+      's1 | Vendor sync | Tue 27 Oct 2026, 09:05 UTC+00:00 | Tue 27 Oct 2026, 09:35 UTC+00:00 | 30 min | completed | -',
+      ''
+    ].join('\n')
+  )
+  assert.deepEqual(open.calls, ['capabilities', 'sessions current', 'sessions get s1'])
+  assert.match(current({ activeSessionId: 's1', selectedSessionId: 's1', isListening: true }).stdout, /^Session open in the app, listening now:$/m)
+  const both = current({ activeSessionId: 's2', selectedSessionId: 's1', isListening: true })
+  assert.match(both.stdout, /^Session listening now \(not the one open in the app\):$/m)
+  assert.deepEqual(both.calls.slice(2), ['sessions get s1', 'sessions get s2'])
+  assert.equal(current({ activeSessionId: null, selectedSessionId: null, isListening: false }).stdout, 'No session is open in the app.\n')
+})
+
+test('current on an older app shows the listening session, or says it reports nothing else', () => {
+  const listening = current({ activeSessionId: 's1' }, META)
+  assert.equal(
+    listening.stdout,
+    ['Session listening now:', 'id | title | started | length | status', 's1 | Vendor sync | Tue 27 Oct 2026, 09:05 UTC+00:00 | 30 min | completed', ''].join('\n')
+  )
+  const none = current({ activeSessionId: null }, META)
+  assert.match(none.stdout, /^No session is listening now\. This ExtraBrain app reports only a session that is listening; run `find` to pick one\.\n$/)
+  assert.deepEqual(none.calls, ['capabilities', 'sessions current'])
+})

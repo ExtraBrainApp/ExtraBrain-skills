@@ -16,9 +16,11 @@ Find the corrections that would most improve how the user speaks English, using 
 Work through these in order. Tell the user in one short line what you are doing before a long read.
 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`, or `find` with no words for "latest". If exactly one session clearly matches, use it. If several match, show at most 5 as `1. Title — date · length`, ask which one, and stop.
-   - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
-   - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
+   - When the user says "latest", also with other words ("my latest standup"), use the first `completed` match that has a transcript instead of asking. `find` lists the most recent sessions first. Newer ExtraBrain apps order them by last activity, so a session continued today comes before one started yesterday.
+   - If you skipped a newer match that is not `completed` or has only typed chat, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
+   - When the user means the session open in ExtraBrain now ("this session", "the one I have open"), run `node "<this-skill-dir>/scripts/read-session.mjs" current` and use the session it shows. Older apps show only a session that is listening.
+   - A session with no transcript, only typed chat, has nothing to read here, because the CLI can not read typed chat yet. Say so and offer another session.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` Read every page, because the most useful pattern is often the one that repeats across the whole session.
 3. **Collect candidates** from "You" lines only. Look for:
    - wrong verb forms or tense
@@ -53,7 +55,7 @@ Your reply starts with the bold title line. Write nothing before it, not even a 
 ```
 **Grammar check · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines (<M> yours)
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because ExtraBrain still marks it as in progress.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain still marks it as in progress | it has only typed chat, which I can not read yet>.>
 
 <One sentence verdict: how clear the English is overall, and the pattern to work on first.>
 
