@@ -113,6 +113,7 @@ const preflight = () => {
   if (caps.sessionApiVersion !== 'v1' || !caps.capabilities?.sessionData) {
     fail('This ExtraBrain app does not share session history yet. Update the app, then try again.', 8)
   }
+  return caps
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -133,14 +134,22 @@ const date = (unix) => {
   const zone = `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} ${zone}`
 }
-const minutes = (meta) =>
-  meta.endedAt && meta.endedAt > meta.startedAt ? `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min` : 'length unknown'
 // Newer apps send `title` (the summary title, else the first typed message), `lastActivityAt`,
 // `pinnedAt` and `transcriptCount`. Older apps send none of them, and their output stays as it was.
 const title = (s) => s.title || s.summaryTitle || '(untitled)'
 const newerApp = (s) => s.lastActivityAt !== undefined
 const typedOnly = (s) => s.transcriptCount === 0
-const TYPED_CHAT = 'chat typed in the app, which the extrabrain CLI can not read yet'
+// `status` and `endedAt` describe listening: `in_progress` while ExtraBrain listens, and `endedAt`
+// is when listening last stopped. In a newer app a session can be continued days later, so a long
+// span is not its length.
+const CONTINUED_SPAN_S = 6 * 3600
+const minutes = (meta) => {
+  if (!(meta.endedAt && meta.endedAt > meta.startedAt)) return 'length unknown'
+  if (newerApp(meta) && meta.endedAt - meta.startedAt > CONTINUED_SPAN_S) return 'continued later, length unknown'
+  return `${Math.max(1, Math.round((meta.endedAt - meta.startedAt) / 60))} min`
+}
+const TYPED_MAX_CHARS = 1500
+const TYPED_MAX_MESSAGES = 20
 const notes = (s) => [s.pinnedAt ? 'pinned' : null, typedOnly(s) ? 'no transcript, typed chat only' : null].filter(Boolean).join(', ') || '-'
 const summaryLine = (s) =>
   newerApp(s)
@@ -178,7 +187,8 @@ const current = () => {
     const s = cli(['sessions', 'get', id])
     lines.push(label, newerApp(s) ? 'id | title | started | last active | length | status | notes' : 'id | title | started | length | status', summaryLine(s))
   }
-  if (now.selectedSessionId !== undefined) {
+  // CLI 0.1.17 and newer fill selectedSessionId from activeSessionId on older apps and say so.
+  if (now.selectedSessionId !== undefined && now.selectionReported !== false) {
     if (selected) show(`Session open in the app${selected === active ? ', listening now' : ''}:`, selected)
     else lines.push('No session is open in the app.')
     if (active && active !== selected) show('Session listening now (not the one open in the app):', active)
@@ -284,19 +294,26 @@ const read = (sessionId, pageNumber) => {
     const stamp = (part, at) => (parts > 1 ? `[part ${part + 1}, ${clock(at)}]` : `[${clock(at)}]`)
     const mine = rows.filter((r) => r.who === 'You').length
     const others = [...new Set(rows.filter((r) => r.who !== 'You').map((r) => r.who))]
-    const typedMessages = Number.isFinite(meta.counts?.messages) ? meta.counts.messages : 0
+    // CLI 0.1.17 and newer export typed chat as messages.jsonl when the app serves it. Older CLIs
+    // leave it out, so only the count from `sessions get` says it exists.
+    const typed = existsSync(join(dir, 'messages.jsonl')) ? readJsonl(join(dir, 'messages.jsonl')) : null
+    const typedMessages = typed ? typed.length : Number.isFinite(meta.counts?.messages) ? meta.counts.messages : 0
+    const listened = parts > 1 ? partStarts.map((_, i) => Math.max(0, ...rows.filter((r) => r.part === i && Number.isFinite(r.at)).map((r) => r.at))) : []
+    const length = parts > 1 ? `at least ${Math.max(1, Math.round(listened.reduce((a, b) => a + b, 0) / 60000))} min in ${parts} parts` : minutes(meta)
     const header = [
       `SESSION ${meta.id}`,
       `Title: ${title(meta)}`,
       newerApp(meta)
-        ? `Started: ${date(meta.startedAt)} (local time) | Last active: ${date(meta.lastActivityAt)} | Length: ${minutes(meta)} | Status: ${meta.status}${meta.pinnedAt ? ' | Pinned' : ''}`
+        ? `Started: ${date(meta.startedAt)} (local time) | Last active: ${date(meta.lastActivityAt)} | Length: ${length} | Status: ${meta.status}${meta.pinnedAt ? ' | Pinned' : ''}`
         : `Started: ${date(meta.startedAt)} (local time) | Length: ${minutes(meta)} | Status: ${meta.status}`,
       parts > 1
         ? `Listened ${parts} times: ${partStarts.map((start, i) => `part ${i + 1} started ${date(start)}`).join('; ')}. Times count from the start of each part.`
         : null,
       `Transcript: ${rows.length} lines, ${mine} from your microphone ("You"), others: ${others.join(', ') || 'none'}`,
       typedMessages
-        ? `Typed chat: ${typedMessages} message${typedMessages === 1 ? '' : 's'} typed in the app, not shown. The extrabrain CLI can not read typed chat yet.`
+        ? `Typed chat: ${typedMessages} message${typedMessages === 1 ? '' : 's'} typed in the app, ${
+            typed ? 'listed below, not part of the transcript' : 'not shown: this extrabrain CLI can not read typed chat, and `extrabrain update` adds it'
+          }.`
         : null,
       meta.summaryDescription ? `App summary: ${meta.summaryDescription}` : null,
       `Complete export: ${manifest.retrieval?.complete === false ? 'NO, some records were unavailable' : 'yes'}`
@@ -309,6 +326,17 @@ const read = (sessionId, pageNumber) => {
         extras.push(`- ${stamp(part, sincePartStart(q.createdAt, part))} ${text(q.questionText)}`)
       }
     }
+    if (typed?.length) {
+      extras.push('', 'Chat typed in the app (oldest first):')
+      const sorted = typed.toReversed().sort(byTime((m) => m.createdAt))
+      for (const m of sorted.slice(0, TYPED_MAX_MESSAGES)) {
+        const prompt = text(m.prompt).replace(/\s+/g, ' ').trim()
+        const shown = prompt.length > TYPED_MAX_CHARS ? `${prompt.slice(0, TYPED_MAX_CHARS)} [${prompt.length - TYPED_MAX_CHARS} more characters]` : prompt
+        const action = typeof m.actionName === 'string' && m.actionName ? `(action: ${m.actionName}) ` : ''
+        extras.push(`- ${date(m.createdAt)}: ${action}${shown || '(empty)'}`)
+      }
+      if (sorted.length > TYPED_MAX_MESSAGES) extras.push(`- (${sorted.length - TYPED_MAX_MESSAGES} more typed messages not shown)`)
+    }
     const facts = readJsonl(join(dir, 'facts.jsonl')).filter((f) => f.status !== 'superseded')
     if (facts.length) {
       extras.push('', 'Facts the app noted:')
@@ -320,7 +348,13 @@ const read = (sessionId, pageNumber) => {
       if (parts > 1 && t.part !== turns[i - 1]?.part) body.push(`--- Part ${t.part + 1}, started ${date(partStarts[t.part])}`)
       body.push(`${stamp(t.part, t.at)} ${t.who}: ${t.text}`)
     }
-    if (!rows.length && (typedMessages || typedOnly(meta))) body.push(`(No transcript. This session holds only ${TYPED_CHAT}.)`)
+    if (!rows.length && (typedMessages || typedOnly(meta))) {
+      body.push(
+        typed
+          ? '(No transcript. This session holds only the typed chat listed above.)'
+          : '(No transcript. This session holds only chat typed in the app, which this extrabrain CLI can not read.)'
+      )
+    }
     const pages = [[]]
     let size = 0
     for (const line of body) {

@@ -361,7 +361,7 @@ test('read on a newer app shows last activity and the pin, and keeps the transcr
   )
 })
 
-test('read names a typed-only session by its title and says its typed chat can not be read yet', () => {
+test('read names a typed-only session by its title and says an older CLI can not read its typed chat', () => {
   const meta = { ...META, summaryTitle: null, summaryDescription: null, endedAt: STARTED, ...NEWER_FIELDS, title: 'Draft a budget plan', lastActivityAt: STARTED + 16, transcriptCount: 0, counts: { transcripts: 0, messages: 1, analyses: 1 } }
   const result = run({ meta, files: { ...files({ transcript: [] }), 'questions.jsonl': '', 'facts.jsonl': '' } }, ['read', 's1'])
   assert.equal(result.status, 0)
@@ -372,11 +372,11 @@ test('read names a typed-only session by its title and says its typed chat can n
       'Title: Draft a budget plan',
       'Started: Tue 27 Oct 2026, 09:05 UTC+00:00 (local time) | Last active: Tue 27 Oct 2026, 09:05 UTC+00:00 | Length: length unknown | Status: completed',
       'Transcript: 0 lines, 0 from your microphone ("You"), others: none',
-      'Typed chat: 1 message typed in the app, not shown. The extrabrain CLI can not read typed chat yet.',
+      'Typed chat: 1 message typed in the app, not shown: this extrabrain CLI can not read typed chat, and `extrabrain update` adds it.',
       'Complete export: yes',
       '',
       'Transcript page 1 of 1. [mm:ss] is time from the start; "You" is the microphone.',
-      '(No transcript. This session holds only chat typed in the app, which the extrabrain CLI can not read yet.)',
+      '(No transcript. This session holds only chat typed in the app, which this extrabrain CLI can not read.)',
       '--- End of transcript.',
       ''
     ].join('\n')
@@ -394,10 +394,12 @@ test('read splits a continued session into parts instead of mixing them by time'
     row(FIRST, 5000, 'You', 'I will draft'),
     row(FIRST, 2000, 'Maya', 'Roadmap review.')
   ]
-  const meta = { ...META, startedAt: FIRST, endedAt: FIRST + 1800, title: 'Roadmap review', lastActivityAt: RESUMED + 8, pinnedAt: null, transcriptCount: 6 }
+  // Listening last stopped on the second day, so endedAt minus startedAt is days, not the length.
+  const meta = { ...META, startedAt: FIRST, endedAt: RESUMED + 600, title: 'Roadmap review', lastActivityAt: RESUMED + 600, pinnedAt: null, transcriptCount: 6 }
   const questions = jsonl([{ createdAt: RESUMED + 90, questionText: 'Which vendor?' }, { createdAt: FIRST + 40, questionText: 'Who drafts?' }])
   const result = run({ meta, files: { ...files({ transcript }), 'questions.jsonl': questions, 'facts.jsonl': '' } }, ['read', 's1'])
   assert.equal(result.status, 0)
+  assert.match(result.stdout, /\| Length: at least 1 min in 2 parts \| Status: completed$/m)
   assert.match(
     result.stdout,
     /^Listened 2 times: part 1 started Mon 14 Dec 2026, 10:00 UTC\+00:00; part 2 started Fri 18 Dec 2026, 09:00 UTC\+00:00\. Times count from the start of each part\.$/m
@@ -462,4 +464,54 @@ test('current on an older app shows the listening session, or says it reports no
   const none = current({ activeSessionId: null }, META)
   assert.match(none.stdout, /^No session is listening now\. This ExtraBrain app reports only a session that is listening; run `find` to pick one\.\n$/)
   assert.deepEqual(none.calls, ['capabilities', 'sessions current'])
+})
+
+test('read lists typed chat that a newer CLI exported, oldest first, with long prompts from content files', () => {
+  const long = 'Plan '.repeat(400).trim()
+  const messages = jsonl([
+    { id: 'm2', sessionId: 's1', prompt: { contentId: 'long-msg', totalChars: long.length }, actionId: null, actionName: null, attachments: [], analysisId: 'a2', createdAt: STARTED + 120 },
+    { id: 'm1', sessionId: 's1', prompt: 'Summarize   the budget', actionId: 'act', actionName: 'Summary', attachments: [], analysisId: 'a1', createdAt: STARTED + 60 }
+  ])
+  const meta = { ...META, summaryTitle: null, summaryDescription: null, endedAt: STARTED, ...NEWER_FIELDS, title: 'Summarize the budget', transcriptCount: 0, counts: { transcripts: 0, messages: 2 } }
+  const base = files({ transcript: [] })
+  const manifest = JSON.stringify({ retrieval: { complete: true }, content: { 'long-msg': { file: 'content/long-msg.txt' } } })
+  const spec = { meta, files: { ...base, 'manifest.json': manifest, 'content/long-msg.txt': long, 'questions.jsonl': '', 'facts.jsonl': '', 'messages.jsonl': messages } }
+  const result = run(spec, ['read', 's1'])
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /^Typed chat: 2 messages typed in the app, listed below, not part of the transcript\.$/m)
+  assert.match(
+    result.stdout,
+    new RegExp(
+      [
+        'Chat typed in the app \\(oldest first\\):',
+        '- Tue 27 Oct 2026, 09:06 UTC\\+00:00: \\(action: Summary\\) Summarize the budget',
+        `- Tue 27 Oct 2026, 09:07 UTC\\+00:00: ${'Plan '.repeat(300).slice(0, 1500)} \\[499 more characters\\]`
+      ].join('\n')
+    )
+  )
+  assert.match(result.stdout, /\n\(No transcript\. This session holds only the typed chat listed above\.\)\n--- End of transcript\.\n$/)
+})
+
+test('read on an older app through a newer CLI stays as before when messages were left out', () => {
+  const manifest = JSON.stringify({ retrieval: { complete: true, omittedCollections: ['messages'] }, content: { 'long-1': { file: 'content/long-1.txt' } } })
+  const before = run({ meta: META, files: files() }, ['read', 's1'])
+  const after = run({ meta: META, files: { ...files(), 'manifest.json': manifest } }, ['read', 's1'])
+  assert.equal(after.stdout, before.stdout)
+})
+
+test('find on a newer app does not report a continued session as days long', () => {
+  const item = { ...META, ...NEWER_FIELDS, startedAt: FIRST, endedAt: RESUMED + 600, lastActivityAt: RESUMED + 600 }
+  const result = run({ replies: { 'sessions list': ok({ items: [item], totalCount: 1 }) } }, ['find'])
+  assert.match(result.stdout, /\| continued later, length unknown \| completed \| -$/m)
+  const sameDay = { ...META, ...NEWER_FIELDS, endedAt: STARTED + 6 * 3600 }
+  const short = run({ replies: { 'sessions list': ok({ items: [sameDay], totalCount: 1 }) } }, ['find'])
+  assert.match(short.stdout, /\| 360 min \| completed \|/)
+})
+
+test('current through a newer CLI on an older app reads as an older app', () => {
+  // CLI 0.1.17 and newer copy activeSessionId into selectedSessionId and add selectionReported: false.
+  const none = current({ selectedSessionId: null, isListening: false, activeSessionId: null, selectionReported: false }, META)
+  assert.match(none.stdout, /^No session is listening now\. This ExtraBrain app reports only a session that is listening/)
+  const listening = current({ selectedSessionId: 's1', isListening: true, activeSessionId: 's1', selectionReported: false }, META)
+  assert.match(listening.stdout, /^Session listening now:\n/)
 })
