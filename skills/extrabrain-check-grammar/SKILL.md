@@ -16,12 +16,12 @@ Find the corrections that would most improve how the user speaks English, using 
 Work through these in order. Tell the user in one short line what you are doing before a long read.
 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`, or `find` with no words for "latest". If exactly one session clearly matches, use it. If several match, show at most 5 as `1. Title — date · length`, ask which one, and stop.
-   - When the user says "latest", also with other words ("my latest standup"), use the first `completed` match that has a transcript instead of asking. `find` lists the most recent sessions first. Newer ExtraBrain apps order them by last activity, so a session continued today comes before one started yesterday.
+   - When the user says "latest", also with other words ("my latest standup"), use the `completed` match with a transcript that was listened to most recently instead of asking. Newer ExtraBrain apps list sessions by last activity, and typing in an old session moves it to the top without new spoken lines, so compare the `last listened` dates that `find` shows. Older apps show no such column; there, use the first such match in the list.
    - `in_progress` means ExtraBrain is listening to the session now, so its transcript is still growing. `completed` means it is not listening, even if the session is open or is continued later.
-   - If you skipped a newer match that is still listening or has only typed chat, say so in the line the output format has for it.
-   - If no match is `completed`, say so, offer the newest one and stop.
+   - If you skipped a newer match that is still listening or has no transcript, say so in the line the output format has for it.
+   - If no `completed` match has a transcript, say so, offer the newest one and stop.
    - When the user means the session open in ExtraBrain now ("this session", "the one I have open"), run `node "<this-skill-dir>/scripts/read-session.mjs" current` and use the session it shows. Older apps show only a session that is listening.
-   - A session with no transcript, only typed chat, has no spoken lines to review. Say so and offer another session.
+   - A session with no transcript has no spoken lines to review, even when it has typed chat. Say so and offer another session.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` Read every page, because the most useful pattern is often the one that repeats across the whole session.
 3. **Collect candidates** from "You" lines only. Look for:
    - wrong verb forms or tense
@@ -56,7 +56,7 @@ Your reply starts with the bold title line. Write nothing before it, not even a 
 ```
 **Grammar check · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines (<M> yours)
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has only typed chat and no transcript>.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has no transcript>.>
 
 <One sentence verdict: how clear the English is overall, and the pattern to work on first.>
 

@@ -20,19 +20,19 @@ Work through these in order. Tell the user in one short line what you are doing 
 1. **Pick the session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" find <words from the user's request>`. Run `find` with no words when the user says "latest" or names no session.
    - If exactly one session clearly matches, use it.
    - If several match, show at most 5 as `1. Title — date · length` and ask which one. Then stop.
-   - When the user says "latest", also with other words ("my latest standup"), use the first `completed` match that has a transcript instead of asking. `find` lists the most recent sessions first. Newer ExtraBrain apps order them by last activity, so a session continued today comes before one started yesterday.
+   - When the user says "latest", also with other words ("my latest standup"), use the `completed` match with a transcript that was listened to most recently instead of asking. Newer ExtraBrain apps list sessions by last activity, and typing in an old session moves it to the top without new spoken lines, so compare the `last listened` dates that `find` shows. Older apps show no such column; there, use the first such match in the list.
    - `in_progress` means ExtraBrain is listening to the session now, so its transcript is still growing. `completed` means it is not listening, even if the session is open or is continued later.
-   - If you skipped a newer match that is still listening or has only typed chat, say so in the line the output format has for it.
-   - If no match is `completed`, say so, offer the newest one and stop.
+   - If you skipped a newer match that is still listening or has no transcript, say so in the line the output format has for it.
+   - If no `completed` match has a transcript, say so, offer the newest one and stop.
    - When the user means the session open in ExtraBrain now ("this session", "the one I have open"), run `node "<this-skill-dir>/scripts/read-session.mjs" current` and use the session it shows. Older apps show only a session that is listening.
-   - A session with no transcript, only typed chat, has no spoken lines to review. Say so and offer another session.
+   - A session with no transcript has no spoken lines to review, even when it has typed chat. Say so and offer another session.
 2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. If the output ends with `--- More`, run the command it prints until you reach `--- End of transcript.` Do not judge anything before you have read every page, because later talk can change or cancel a task.
 3. **Find commitments.** Count only "You" lines that state a commitment, accept a task, or agree to an assignment ("Okay, I'll be secondary on-call").
    - Leave out tasks owned by other people.
    - Leave out ideas, brainstorming and open questions.
    - Leave out tentative offers ("I can probably help, let me check"). List these under **Not counted**.
    - If a later line cancels a task or hands it to someone else, drop it.
-4. **Resolve due dates.** Work out relative dates from the day the line was said: the session's start date, or the start date of its part when `read` shows the session in parts. For example "by Wednesday" in a meeting on Tue 27 Oct becomes `due Wed 28 Oct`. If the date is unclear, keep the user's words: `due "next Friday" (likely Fri 6 Nov)`. If no time was given, write `no date given`.
+4. **Resolve due dates.** Work out relative dates from the day the line was said: the date on the `Listening started` or `--- Part` line above it when `read` shows one, else the session's start date. For example "by Wednesday" in a meeting on Tue 27 Oct becomes `due Wed 28 Oct`. If the date is unclear, keep the user's words: `due "next Friday" (likely Fri 6 Nov)`. If no time was given, write `no date given`.
 5. **Check the draft** before you send it:
    - Every item has a "You" quote and a `mm:ss` time copied from the transcript.
    - No internal IDs appear, such as session IDs, row IDs or snapshots.
@@ -49,7 +49,7 @@ Always use this structure. It reads well both as rendered Markdown and as raw te
 ```
 **Action items · <session title>**
 <weekday day month> · <length> · read all <N> transcript lines
-<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has only typed chat and no transcript>.>
+<only if you skipped a newer session: Skipped "<title>" (<weekday day month>), because <ExtraBrain is still listening to it | it has no transcript>.>
 
 You committed to <count> things.
 
