@@ -19,7 +19,7 @@ Work through these in order. Tell the user in one short line what you are doing 
    - When the user says "latest", also with other words ("my latest standup"), use the newest `completed` match instead of asking.
    - If you skipped a newer match that is not `completed`, say so in the line the output format has for it.
    - If no match is `completed`, say so, offer the newest one and stop.
-2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` Read every page, because the most useful pattern is often the one that repeats across the whole session.
+2. **Read the whole session.** Run `node "<this-skill-dir>/scripts/read-session.mjs" read <session-id>`. Keep running the `--- More` command it prints until you reach `--- End of transcript.` Read every page, because the most useful pattern is often the one that repeats across the whole session. If the output says `NO TRANSCRIPT`, tell the user this session has no recording and offer to pick another one. Do not write the grammar check.
 3. **Collect candidates** from "You" lines only. Look for:
    - wrong verb forms or tense
    - agreement errors
