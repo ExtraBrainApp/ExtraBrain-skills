@@ -37,7 +37,7 @@ extrabrain --version
 
 If it prints a version number, you are set. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**. The tool is not yet signed by Microsoft.
 
-To update the tool later, run `extrabrain update`. On Windows the update finishes just after the command exits, so check the new version by running `extrabrain --version` again.
+To update the tool later, run `extrabrain update`. The update is finished when the command ends. Run `extrabrain --version` to see the new version.
 
 ### Step 2: Install the skills
 
