@@ -97,14 +97,15 @@ a project, a real story for a common question their resume does not cover, why t
 their notice period, a lesson, or a disagreement. Ask the 5 to 8 most likely to be asked (all of
 them if fewer), most likely first, in one message, each answerable in a sentence or two and
 merging facts that one answer gives. Say that each answer turns a holding line into a real answer.
-When the user can reply, wait for the answers before you write the files.
+Then end your turn and wait for the answers before you write anything. Skip the wait only when
+the user said they cannot answer or are not available.
 
 Write each answer into the files as the user's own fact. A fact still unknown becomes a gap, as
 "Facts only the user knows" in [references/file-formats.md](references/file-formats.md) describes,
 with the closest true fact or a general approach in front of it.
 
-The preparation is not finished while one of these questions is open. If the user cannot answer
-now, or the run is non-interactive, still write and import the files, so they work in the
+The preparation is not finished while one of these questions is open. If the user cannot
+answer now, or does not answer, still write and import the files, so they work in the
 interview, and then say plainly which questions are still open and that answering them finishes
 the preparation. Never call it finished or ready while one is open. When the user answers later,
 write the answer into every file that has the gap, remove the marker, replace those files in
