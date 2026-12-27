@@ -199,6 +199,8 @@ test('every skill that prepares a session knows named preparations and keeps the
     assert.match(text, /`startsAt`/, `${skill} leaves out the start time`)
     assert.ok(text.includes('ExtraBrain 1.0.3 and older'), `${skill} drops the old app`)
     assert.ok(text.includes('press Listen before typing anything'), `${skill} does not warn about typing first`)
+    assert.ok(text.includes('Add `startsAt` only when the user gave the exact start time'), `${skill} guesses the start time`)
+    assert.match(text, /same name/, `${skill} adds a duplicate preparation on a re-run`)
   }
 })
 

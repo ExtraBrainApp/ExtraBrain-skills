@@ -126,10 +126,11 @@ all. `overrides` is optional (`autoAnalyzeQuestions`, `autoAnalyzeTopics`, `capt
 for context or notes: put those in a document or in the profile's prompt.
 
 - **`contractVersion` `2026-12-27` or later, or a `list_session_preparations` tool (ExtraBrain newer than 1.0.3).**
-  Several named preparations can wait, and each is picked by its start time. Call `prepare_session` with a new
-  `requestId`, a `name` the user recognises (required, such as `Monzo round 2`), `startsAt` in ISO 8601 with a time zone
-  when the session has a start time, `profile`, `documentIds` and `overrides`. Each call adds one; to change one, pass its
-  `preparationId` with its `revision` as `expectedRevision`. To remove one, call `clear_session_preparation` with its
+  Several named preparations can wait, and each is picked by its start time. Read `list_session_preparations` first.
+  Call `prepare_session` with a new `requestId`, a `name` the user recognises (required, such as `Monzo round 2`),
+  `profile`, `documentIds` and `overrides`. Add `startsAt` only when the user gave the exact start time, in ISO 8601 with
+  their time zone; if the date or zone is unclear, ask, or leave it out. Each call adds one, so to change one, or when
+  one with the same name exists, pass its `preparationId` with its `revision` as `expectedRevision`. To remove one, call `clear_session_preparation` with its
   `preparationId` and `expectedRevision`, only when the user asks. Confirm with `list_session_preparations` (or
   `extrabrain://preparations`) and report its `problem` if it has one.
 - **An older contract (ExtraBrain 1.0.3 and older, `prepare_session` without `name`).** Only one preparation can wait.

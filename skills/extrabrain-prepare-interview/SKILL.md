@@ -388,22 +388,29 @@ MCP. Read `extrabrain://capabilities` first to see which kind the app has:
 
 - `contractVersion` `2026-12-27` or later, or a `list_session_preparations` tool (ExtraBrain newer
   than 1.0.3): several named preparations can wait, and each is picked by its start time. Call
-  `prepare_session` with a new `requestId`, a `name` the user recognises such as `Monzo initial
-  call` (required), `startsAt` with the interview start in ISO 8601 with a time zone when you know
-  it, the `profile` (`kind` and `id`), and as `documentIds` the study files you imported plus the
-  user's resume if ExtraBrain has it. Then call `list_session_preparations` to confirm it. With a
-  start time, Listen uses it by itself from 15 minutes before that time to 60 minutes after, and it
-  stays until then. Without one, the user selects Use on the start screen, and it is used once.
-  Other preparations stay, so for a loop prepare each round with its own name, time and profile.
+  `list_session_preparations` first. If one with the same name is already there, from an earlier
+  run or before you replaced documents, update it instead of adding another: call `prepare_session`
+  with a new `requestId`, its `preparationId`, and its `revision` as `expectedRevision`. Otherwise
+  call `prepare_session` with a new `requestId` and a `name` the user recognises, such as `Monzo
+  initial call` (required). Either way pass the `profile` (`kind` and `id`), and as `documentIds`
+  the study files you imported plus the user's resume if ExtraBrain has it. Add `startsAt` only
+  when the user gave the exact start time, in ISO 8601 with their time zone; if the date or zone is
+  unclear, ask, or leave it out. Then list the preparations again to confirm it, and report its
+  `problem` if it has one. With a start time, Listen uses it by itself from 15 minutes before that
+  time to 60 minutes after, and it stays until then. Without one, the user selects Use on the
+  start screen, and it is used once. Other preparations stay, so for a loop prepare each round
+  with its own name, time and profile.
 - An older contract (ExtraBrain 1.0.3 and older, `prepare_session` without `name`): only one
-  preparation can wait. Read `extrabrain://preparation/next`, then call `prepare_session` with a
-  new `requestId`, the current `revision` as `expectedRevision`, the `profile` and the
-  `documentIds`. It replaces a waiting one, and the next recording uses it up, whatever it is for.
+  preparation can wait. Read `extrabrain://preparation/next`; if one is waiting for something else,
+  ask before replacing it. Then call `prepare_session` with a new `requestId`, the current
+  `revision` as `expectedRevision`, the `profile` and the `documentIds`, and read
+  `extrabrain://preparation/next` again to confirm it. It replaces a waiting one, and the next
+  recording uses it up, whatever it is for.
 
 There is no field for context or notes. Search in a prepared session uses only its documents, and
 its profile wins over the pinned one. Only a new conversation takes a preparation: tell the user to
 press Listen before typing anything, because a typed question opens a conversation that Listen then
-continues without it. Tell the user how it behaves. Never start a recording.
+continues without it. Never start a recording.
 
 ## Prepare the user
 
