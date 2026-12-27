@@ -34,12 +34,29 @@ Work through these in order. Tell the user in one short line what you are doing 
    - Is it correct and deep enough, and does it cover the trade-offs?
    - Did the user handle hints well?
    Use interviewer pushback ("what exactly did you do?") as a signal. If the recording stops early, say what was not covered.
-5. **Check the draft** before you send it:
+5. **Write the better versions** by following **Say instead uses only what the user said** below.
+6. **Check the draft** before you send it:
    - Every finding names the question and its `mm:ss` time.
    - Every improvement includes a better version the user could say.
+   - Every fact in a **Say instead** is in the transcript or in what the user told you, and every other detail is a `[placeholder]`. Check each sentence, including what the user did, decided and achieved.
+   - Every quote copies the speaker's words exactly, without dropping or changing words. Do not join pieces with "..." or paraphrase inside quotation marks; describe it without quotation marks instead.
    - Nothing is generic advice the transcript does not support.
    - No internal IDs appear.
-6. **Reply** using the format below.
+7. **Reply** using the format below.
+
+## Say instead uses only what the user said
+
+The user may repeat a **Say instead** in a real interview, so an invented fact becomes a claim they cannot back up.
+
+- A rewrite may reorder, tighten and reword what the user said in this interview, and use facts the user gave you in this conversation. Anything else is an invented fact.
+- Facts only the user knows include numbers, dates, durations, team sizes, results, what the user personally did or decided, the methods they use, their reasons, motives, opinions and lessons. If the transcript does not state one, do not supply it.
+- Do not upgrade the user's part. Write "I" only for what the transcript says the user did personally. "We split it in two releases" does not become "I proposed two releases", "I helped with the document" does not become "I wrote the document", and "I kind of drove it" does not become "I owned it end to end". When the role or result is missing, leave a slot for it: "My part was [what you did yourself]."
+- Technical reasoning is not a personal fact. For a design or coding question, a rewrite may give the correct approach and trade-offs, as long as it does not claim experience the user did not mention.
+- Do not add feelings, praise or promises the user did not express, such as "I've enjoyed my time there" or "I can send you the dashboard".
+- Write each missing fact as a short placeholder in square brackets that says what goes there, such as "[activation before and after]" or "[how it turned out]". Keep the sentence around it true, too: "now I [what you do differently]", not "now I run a [survey] test first".
+- The improvement is the structure: lead with the point, put the user's own part and the result where an interviewer expects them, and cut the rest. A rewrite with placeholders is still useful when it shows exactly where each missing piece goes.
+- If the transcript has too little for a rewrite, say in **What happened** what to add, and make the **Say instead** mostly placeholders rather than filling the gaps.
+- The same rules apply to model answers and rehearsal feedback in follow-ups.
 
 If the script exits with code `3`, follow **Recover a local connection** below before stopping. For other `ERROR:` results, tell the user what it says in plain words and stop. Do not guess and do not use another data source. If `node` is missing, read [references/cli-fallback.md](references/cli-fallback.md).
 
@@ -73,9 +90,9 @@ Rules for the output:
 
 - Give 2 to 4 strongest moments and 2 to 4 fixes, with the highest impact first.
 - **Question by question** lists the same main questions you counted in the header. Merge follow-up probes into their main question. For 10 or more questions, list only the most telling 8.
-- In **Say instead**, use only facts from the transcript. Put any number or detail the user must supply in brackets, for example "[N] fraud cases a week", and never invent it.
+- In **Say instead**, follow **Say instead uses only what the user said**: put any number or detail the user must supply in brackets, for example "[N] fraud cases a week", and never invent it.
 - Start the reply with the bold title line, with nothing before it, and do not add sections that are not in the template.
-- Good follow-ups to offer: rehearse one of these questions with the user and give feedback; write a full model answer for one question; prepare for the next interview with the same company or role.
+- Good follow-ups to offer: fill in the bracketed details with the user and finish the rewrites; rehearse one of these questions with the user and give feedback; write a full model answer for one question; prepare for the next interview with the same company or role.
 - If the session is not an interview, say so in one line and suggest reviewing it as a meeting instead.
 - Before judging, note the names other speakers use when they reply to or address a "You" line, and any roles the "You" lines claim ("as our CTO", "I run infra"). Two or more different names or roles mean the microphone is shared. If it is shared, do not attribute answers to the user. Ask which speaker they were, as in the example lines "1. <mm:ss–mm:ss> <topic>".
 
@@ -93,11 +110,11 @@ Strongest moments
 
 Fix these first
 1. **Lead with the result** (03:10, tell me about yourself)
-   What happened: three minutes of background before your current role, and the interviewer cut in with "so what do you do now?"
-   Say instead: "I'm an analyst at Northwind, where I own retention reporting. My churn model cut monthly churn from 4% to 3.1%. Before that I spent two years in finance, which is why I'm careful with numbers."
+   What happened: three minutes of background before your current role, and the interviewer cut in with "so what do you do now?" Your churn model came up only at the end, with no numbers.
+   Say instead: "I'm an analyst at Northwind, where I own retention reporting. My churn model cut monthly churn from [churn before] to [churn after]. Before that I spent two years in finance."
 2. **Name your part** (09:45, a time you influenced a decision)
-   What happened: you used "we" eleven times and the interviewer asked "what exactly did you do?"
-   Say instead: "I built the cohort analysis and presented it to the VP myself. We dropped the free tier the next quarter."
+   What happened: you used "we" eleven times, and when the interviewer asked "what exactly did you do?", you said only "I pulled the data".
+   Say instead: "I pulled the cohort data that showed [what the data showed], and [what else you did yourself]. We dropped the free tier the next quarter."
 
 Question by question
 - 03:10 tell me about yourself · too long; lead with your current role
@@ -106,8 +123,8 @@ Question by question
 - 24:05 a project that failed · strong ownership, but no lesson stated
 
 Next, I can:
+- fill in the churn numbers and your part with you, and finish both rewrites
 - rehearse "tell me about yourself" with you and give feedback
-- write a full model answer for the influence question
 - help you prepare for the next round with this company
 ```
 
