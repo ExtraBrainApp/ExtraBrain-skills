@@ -11,6 +11,7 @@ const SCRIPT = resolve(`skills/${skill}/scripts/read-session.mjs`)
 
 // A fake `extrabrain` that answers from a JSON spec and logs every call.
 //   spec.meta       the `sessions get` reply data
+//   spec.metaById   `sessions get` replies by session id, used before spec.meta; null is not found
 //   spec.files      files the export writes, { relativePath: content }
 //   spec.conflicts  how many exports fail with a snapshot conflict (exit 5) before one succeeds
 //   spec.replies    raw overrides keyed by command, { 'sessions get': { stdout, status } }
@@ -32,7 +33,7 @@ if (override) {
   process.exit(override.status)
 }
 if (key === 'capabilities') reply(0, { sessionApiVersion: 'v1', capabilities: { sessionData: true } })
-if (key === 'sessions get') reply(0, spec.meta)
+if (key === 'sessions get') spec.metaById?.[args[2]] === null ? reply(9, null, 'Session was not found') : reply(0, spec.metaById?.[args[2]] ?? spec.meta)
 if (key === 'sessions export') {
   const exports = fs.readFileSync(log, 'utf8').split('\\n').filter((line) => line.startsWith('sessions export')).length
   if (exports <= (spec.conflicts ?? 0)) reply(5, null, 'The read snapshot expired.')
@@ -548,4 +549,144 @@ test('read splits a quick stop and resume a couple of minutes later', () => {
   const meta = { ...META, ...NEWER_FIELDS, counts: { transcripts: 3, messages: 0 } }
   const result = run({ meta, files: { ...files({ transcript }), 'questions.jsonl': '', 'facts.jsonl': '' } }, ['read', 's1'])
   assert.match(result.stdout, /\[part 1, 00:02\] You: run1-a\n\[part 1, 01:28\] You: run1-b\n--- Part 2, started .*\n\[part 2, 00:02\] You: run2-a\n/)
+})
+
+// ---- Picking the latest session and paging through more than 10 ------------------------------
+
+const DAY = 86400
+const session = (id, daysAgo, extra = {}) => ({ ...META, id, summaryTitle: `Meeting ${id}`, startedAt: STARTED - daysAgo * DAY, endedAt: STARTED - daysAgo * DAY + 1800, ...extra })
+const listReply = (items) => ok({ items, totalCount: items.length })
+
+test('latest on an older app passes over a finished session without a transcript, and one still listening', () => {
+  const items = [session('live', 0, { status: 'in_progress', endedAt: null }), session('empty', 1), session('good', 2), session('older', 3)]
+  const metaById = { empty: { ...items[1], counts: { transcripts: 0 } }, good: { ...items[2], counts: { transcripts: 12 } } }
+  const result = run({ metaById, replies: { 'sessions list': listReply(items) } }, ['latest'])
+  assert.equal(result.status, 0)
+  assert.equal(
+    result.stdout,
+    [
+      'Latest finished session with a transcript, among 4 sessions:',
+      'id | title | started | length | status',
+      'good | Meeting good | Sun 25 Oct 2026, 09:05 UTC+00:00 | 30 min | completed',
+      'Skipped newer sessions (tell the user):',
+      '- "Meeting live" (Tue 27 Oct 2026, 09:05 UTC+00:00): ExtraBrain is still listening to it',
+      '- "Meeting empty" (Mon 26 Oct 2026, 09:05 UTC+00:00): it has no transcript',
+      'Next: run this script again with: read good',
+      ''
+    ].join('\n')
+  )
+  // One list of up to 200, then one `sessions get` per finished session until one has a transcript.
+  assert.deepEqual(result.calls, ['capabilities', 'sessions list --limit 200', 'sessions get empty', 'sessions get good'])
+})
+
+test('latest on an older app keeps a session whose transcript count is not sent', () => {
+  const items = [session('a', 1), session('b', 2)]
+  const result = run({ meta: { ...items[0] }, replies: { 'sessions list': listReply(items) } }, ['latest'])
+  assert.match(result.stdout, /^a \| Meeting a \|/m)
+  assert.doesNotMatch(result.stdout, /Skipped/)
+})
+
+test('latest on a newer app picks the latest listening among sessions with a transcript, without extra reads', () => {
+  const newer = (id, daysAgo, extra) => session(id, daysAgo, { title: `Meeting ${id}`, lastActivityAt: STARTED - daysAgo * DAY + 1800, pinnedAt: null, transcriptCount: 5, ...extra })
+  const items = [
+    newer('typed', 0, { transcriptCount: 0, endedAt: STARTED, lastActivityAt: STARTED + 60 }),
+    // Typed in today, but last listened to five days ago.
+    newer('old-call', 5, { lastActivityAt: STARTED + 30 }),
+    newer('yesterday', 1),
+    newer('older', 2)
+  ]
+  const result = run({ replies: { 'sessions search': listReply(items) } }, ['latest', 'sync'])
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /^Latest finished session with a transcript, among 4 sessions matching "sync":\nid \| title \| started \| last listened/)
+  assert.match(result.stdout, /^yesterday \| Meeting yesterday \|/m)
+  assert.match(result.stdout, /^Skipped newer sessions \(tell the user\):\n- "Meeting typed" \(Tue 27 Oct 2026, 09:05 UTC\+00:00\): it has no transcript\nNext: run this script again with: read yesterday\n$/m)
+  assert.deepEqual(result.calls, ['capabilities', 'sessions search --limit 200 sync'])
+})
+
+test('latest says when no finished session has a transcript and shows the newest', () => {
+  const items = [session('live', 0, { status: 'in_progress', endedAt: null }), session('empty', 1)]
+  const result = run({ meta: { counts: { transcripts: 0 } }, replies: { 'sessions list': listReply(items) } }, ['latest'])
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /^No finished session with a transcript among 2 sessions\.\nNewest sessions: 2 of 2 \(newest first\)\n/)
+  assert.match(result.stdout, /^live \| Meeting live \|.*\| in_progress$/m)
+})
+
+test('find shows 10 sessions a page and prints the command for the next page', () => {
+  const items = Array.from({ length: 23 }, (_, i) => session(`s${i + 1}`, i))
+  const reply = (limit) => ok({ items: items.slice(0, limit), totalCount: items.length })
+  const first = run({ replies: { 'sessions list': reply(10) } }, ['find'])
+  assert.match(first.stdout, /^Most recent sessions: 10 of 23 \(newest first\)\n/)
+  assert.match(first.stdout, /\n--- 13 more\. Next 10: run this script again with: find --page 2\n$/)
+  const third = run({ replies: { 'sessions search': reply(30) } }, ['find', 'weekly', 'sync', '--page', '3'])
+  assert.deepEqual(third.calls, ['capabilities', 'sessions search --limit 30 weekly sync'])
+  assert.match(third.stdout, /^Sessions matching "weekly sync": 21-23 of 23 \(newest first\)\n/)
+  assert.match(third.stdout, /^s21 \| /m)
+  assert.doesNotMatch(third.stdout, /^s20 \| |--- /m)
+})
+
+test('find rejects options it does not have instead of searching for them', () => {
+  const result = run({}, ['find', 'standup', '--limit', '20'])
+  assert.equal(result.status, 2)
+  assert.equal(result.stdout, 'ERROR: Unknown option --limit. Usage: find [words...] [--page <n>]\n')
+  assert.deepEqual(result.calls, [])
+  assert.equal(run({}, ['find', '--page', '0']).status, 2)
+})
+
+test('latest on a newer app prefers a title, summary or transcript match over one only in an app answer', () => {
+  const newer = (id, daysAgo, extra) => session(id, daysAgo, { title: `Meeting ${id}`, lastActivityAt: STARTED - daysAgo * DAY + 1800, pinnedAt: null, transcriptCount: 5, ...extra })
+  const items = [
+    newer('one-on-one', 1, { title: '1:1 with Sam', snippet: 'Summarize what I missed at standup', snippetSource: 'analyses' }),
+    newer('standup', 2, { title: 'Daily standup', snippet: 'Daily standup', snippetSource: 'summary' })
+  ]
+  const result = run({ replies: { 'sessions search': listReply(items) } }, ['latest', 'standup'])
+  assert.match(result.stdout, /^standup \| Daily standup \|.*\n {4}match \(app summary\): Daily standup\n/m)
+  assert.match(result.stdout, /\nNewer sessions that only mention the words \(not the one asked for\):\n- "1:1 with Sam" \(Mon 26 Oct 2026, 09:05 UTC\+00:00\): "standup" appears only in its app answer\nNext:/)
+  assert.doesNotMatch(result.stdout, /confirm/)
+
+  const onlyWeak = run({ replies: { 'sessions search': listReply([items[0]]) } }, ['latest', 'standup'])
+  assert.match(onlyWeak.stdout, /^one-on-one \| 1:1 with Sam \|.*\n {4}match \(app answer\): Summarize what I missed at standup\nThe words match only its app answer, not a title, summary or transcript: ask the user to confirm this is the session before you read it\.\n/m)
+})
+
+test('latest with words that match nothing says what to try next', () => {
+  const result = run({ replies: { 'sessions search': listReply([]) } }, ['latest', 'board', 'offsite'])
+  assert.equal(result.status, 0)
+  assert.equal(result.stdout, 'No sessions match "board offsite". Try fewer or other words, or run `latest` with no words.\n')
+})
+
+test('latest on an older app skips a session deleted while it runs, and asks about only the newest few', () => {
+  const items = [session('gone', 1), session('good', 2)]
+  const result = run({ metaById: { gone: null, good: { ...items[1], counts: { transcripts: 3 } } }, replies: { 'sessions list': listReply(items) } }, ['latest'])
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /^good \| Meeting good \|/m)
+  assert.match(result.stdout, /\n- "Meeting gone" \(Mon 26 Oct 2026, 09:05 UTC\+00:00\): it was deleted while this ran\n/)
+
+  const empties = Array.from({ length: 8 }, (_, i) => session(`e${i}`, i))
+  const capped = run({ meta: { counts: { transcripts: 0 } }, replies: { 'sessions list': listReply(empties) } }, ['latest'])
+  assert.equal(capped.calls.filter((call) => call.startsWith('sessions get')).length, 5)
+  assert.match(capped.stdout, /^No finished session with a transcript among the newest 5 sessions checked\.\n/)
+  assert.match(capped.stdout, /\nOlder sessions were not checked: run `find` to list them\.\n$/)
+})
+
+test('find quotes the words in the next-page command and says when it can page no further', () => {
+  const items = Array.from({ length: 205 }, (_, i) => session(`s${i + 1}`, i))
+  const reply = (limit) => ok({ items: items.slice(0, limit), totalCount: items.length })
+  const first = run({ replies: { 'sessions search': reply(10) } }, ['find', 'weekly', 'sync'])
+  assert.match(first.stdout, /\n--- 195 more\. Next 10: run this script again with: find "weekly sync" --page 2\n$/)
+  const last = run({ replies: { 'sessions list': reply(200) } }, ['find', '--page', '20'])
+  assert.match(last.stdout, /\n--- 5 more, but find can not page past the 200 most recent sessions\. Search with words that name the session instead\.\n$/)
+})
+
+test('latest on an older app prefers a title or summary match over a newer one only in a transcript', () => {
+  const items = [
+    session('planning', 1, { summaryTitle: 'Q1 planning', summaryDescription: 'Launch plan.', snippet: 'as I said at standup this morning' }),
+    session('standup', 2, { summaryTitle: 'Daily standup', snippet: 'Daily standup' })
+  ]
+  const result = run({ meta: { counts: { transcripts: 4 } }, replies: { 'sessions search': listReply(items) } }, ['latest', 'standup'])
+  assert.match(result.stdout, /^standup \| Daily standup \|.*\n {4}match \(app summary\): Daily standup\n/m)
+  assert.match(result.stdout, /\nNewer sessions that only mention the words \(not the one asked for\):\n- "Q1 planning" \(Mon 26 Oct 2026, 09:05 UTC\+00:00\): "standup" appears only in its transcript\nNext:/)
+  // Only the summary match was asked about.
+  assert.deepEqual(result.calls, ['capabilities', 'sessions search --limit 200 standup', 'sessions get standup'])
+
+  const onlySpoken = run({ meta: { counts: { transcripts: 4 } }, replies: { 'sessions search': listReply([items[0]]) } }, ['latest', 'standup'])
+  assert.match(onlySpoken.stdout, /\n {4}match \(transcript\): as I said at standup this morning\nThe words are in its transcript, not its title or summary: check that the match fits what the user asked\.\n/)
 })

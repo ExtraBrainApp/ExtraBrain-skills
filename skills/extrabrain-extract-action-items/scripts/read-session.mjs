@@ -2,7 +2,8 @@
 // Read one ExtraBrain session through the extrabrain CLI and print it as a compact,
 // chronological transcript that any agent can read in a terminal.
 //
-//   node read-session.mjs find [words...]        recent sessions, or sessions matching the words
+//   node read-session.mjs find [words...] [--page <n>]   recent sessions, or sessions matching the words
+//   node read-session.mjs latest [words...]      the newest finished session with a transcript
 //   node read-session.mjs current                the session open in the app, or the one listening
 //   node read-session.mjs read <session-id> [--page <n>]
 //
@@ -72,7 +73,7 @@ const CALLER = skillCaller()
 const CHILD_ENV = { ...process.env, EXTRABRAIN_CALLER: CALLER }
 if (!CALLER) delete CHILD_ENV.EXTRABRAIN_CALLER
 
-const cli = (args, { retryConflict = false } = {}) => {
+const cli = (args, { retryConflict = false, missingOk = false } = {}) => {
   const result = spawnSync('extrabrain', ['--json', ...args], {
     encoding: 'utf8',
     env: CHILD_ENV,
@@ -100,6 +101,7 @@ const cli = (args, { retryConflict = false } = {}) => {
     const text = typeof body.error?.message === 'string' ? body.error.message : body.message
     const message = typeof text === 'string' ? text.trim().replace(/\.$/, '') : ''
     if (retryConflict && isSnapshotConflict(result.status, { ...body, message })) return null
+    if (missingOk && isNotFound(result.status, { ...body, message })) return undefined
     const hint = errorHint(result.status, { ...body, message })
     // Report an older CLI's exit 8 for a missing session as exit 9, so it never reads as "update the app".
     const status = result.status === 8 && isNotFound(8, { ...body, message }) ? 9 : result.status || 1
@@ -165,21 +167,147 @@ const summaryLine = (s) =>
     : `${s.id} | ${title(s)} | ${date(s.startedAt)} | ${minutes(s)} | ${s.status}`
 const SNIPPET_SOURCES = { summary: 'app summary', transcripts: 'transcript', messages: 'typed chat', analyses: 'app answer', 'chat-turns': 'chat' }
 
-const find = (words) => {
-  preflight()
-  const query = words.join(' ').trim()
-  const page = query ? cli(['sessions', 'search', '--limit', '10', query]) : cli(['sessions', 'list', '--limit', '10'])
-  const items = page.items ?? []
-  const label = query ? `Sessions matching "${query}"` : 'Most recent sessions'
+const FIND_PAGE = 10
+const LIST_MAX = 200 // the most one list call returns, in every app and CLI that shares sessions
+const sessionPage = (query, limit) =>
+  query ? cli(['sessions', 'search', '--limit', String(limit), query]) : cli(['sessions', 'list', '--limit', String(limit)])
+
+const listing = (label, items, total, offset = 0) => {
+  const range = offset ? `${offset + 1}-${offset + items.length}` : String(items.length)
   // Newer apps order by last activity, so a session continued today comes before one started yesterday.
   const lines = items.some(newerApp)
-    ? [`${label}: ${items.length} of ${page.totalCount ?? items.length} (most recently active first)`, NEWER_COLUMNS]
-    : [`${label}: ${items.length} of ${page.totalCount ?? items.length} (newest first)`, COLUMNS]
+    ? [`${label}: ${range} of ${total} (most recently active first)`, NEWER_COLUMNS]
+    : [`${label}: ${range} of ${total} (newest first)`, COLUMNS]
   for (const s of items) {
     const source = s.snippetSource ? ` (${SNIPPET_SOURCES[s.snippetSource] ?? s.snippetSource})` : ''
-    lines.push(summaryLine(s) + (s.snippet && query ? `\n    match${source}: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
+    lines.push(summaryLine(s) + (s.snippet ? `\n    match${source}: ${s.snippet.replace(/\s+/g, ' ').trim()}` : ''))
   }
-  if (!items.length) lines.push('No sessions found. Try other words, or run `find` with no words to see recent sessions.')
+  return lines
+}
+
+// Shows 10 sessions a page. A later page asks for every session up to it and shows the last 10,
+// which needs no cursor, so it works the same with every CLI.
+const find = (words, pageNumber) => {
+  preflight()
+  const query = words.join(' ').trim()
+  const offset = (pageNumber - 1) * FIND_PAGE
+  if (offset >= LIST_MAX) fail(`find shows at most ${LIST_MAX / FIND_PAGE} pages. Try more specific words.`, 2)
+  const page = sessionPage(query, offset + FIND_PAGE)
+  const all = page.items ?? []
+  const items = all.slice(offset)
+  const total = page.totalCount ?? all.length
+  const label = query ? `Sessions matching "${query}"` : 'Most recent sessions'
+  const lines = []
+  if (offset && !items.length) lines.push(`${label}: no sessions on page ${pageNumber}; there are ${total}.`)
+  else lines.push(...listing(label, items.map((s) => (query ? s : { ...s, snippet: undefined })), total, offset))
+  if (!all.length) lines.push('No sessions found. Try other words, or run `find` with no words to see recent sessions.')
+  const left = total - offset - items.length
+  if (items.length && left > 0 && offset + FIND_PAGE < LIST_MAX) {
+    const quoted = query ? `"${query.replace(/"/g, '')}" ` : ''
+    lines.push(`--- ${left} more. Next ${Math.min(FIND_PAGE, left)}: run this script again with: find ${quoted}--page ${pageNumber + 1}`)
+  } else if (items.length && left > 0) {
+    lines.push(`--- ${left} more, but find can not page past the ${LIST_MAX} most recent sessions. Search with words that name the session instead.`)
+  }
+  process.stdout.write(lines.join('\n') + '\n')
+}
+
+// Picks the newest finished session that has spoken lines, so "my latest meeting" never lands on
+// one that is still listening or holds no transcript, and says which newer sessions it passed.
+// Newer apps count spoken lines in the list (`transcriptCount`) and order it by last activity,
+// where typing moves a session up without new speech, so the pick is the latest `endedAt`. Older
+// apps order by start and send no count, so the first finished session whose `sessions get`
+// counts transcripts wins. Each `sessions get` holds one of the app's few read snapshots, so
+// older apps are asked about only the newest few, which keeps other reads' snapshots alive.
+const LATEST_GETS = 5
+// Search also matches sessions that only mention the words: "standup" said in a planning call,
+// or, in newer apps, typed chat and app answers. So the pick comes from the best kind of match
+// that has a finished session with a transcript: title or summary, then transcript, then the rest.
+// Older apps send no `snippetSource` and search only summaries and transcripts.
+const MATCH_TIERS = { summary: 0, transcripts: 1 }
+const latest = (words) => {
+  preflight()
+  const query = words.join(' ').trim()
+  const page = sessionPage(query, LIST_MAX)
+  const items = page.items ?? []
+  const total = page.totalCount ?? items.length
+  const scope = (n) => `${n} session${n === 1 ? '' : 's'}${query ? ` matching "${query}"` : ''}`
+  if (!items.length) {
+    process.stdout.write(
+      query ? `No sessions match "${query}". Try fewer or other words, or run \`latest\` with no words.\n` : 'No sessions found.\n'
+    )
+    return
+  }
+  const newer = items.some(newerApp)
+  const sourceOf = (s) =>
+    s.snippetSource ?? (`${s.summaryTitle ?? ''} ${s.summaryDescription ?? ''}`.toLowerCase().includes(query.toLowerCase()) ? 'summary' : 'transcripts')
+  const sourceName = (s) => SNIPPET_SOURCES[sourceOf(s)] ?? sourceOf(s)
+  const tierOf = (s) => (query ? MATCH_TIERS[sourceOf(s)] ?? 2 : 0)
+  const facts = new Map()
+  let gets = 0
+  let capped = false
+  const check = (s) => {
+    let spoken = s.transcriptCount
+    let gone = false
+    if (s.status === 'completed' && !Number.isFinite(spoken)) {
+      gets++
+      const meta = cli(['sessions', 'get', s.id], { missingOk: true })
+      gone = meta === undefined
+      spoken = meta?.counts?.transcripts
+    }
+    // A count the app does not send is no reason to pass a session over.
+    const fact = { usable: !gone && s.status === 'completed' && (!Number.isFinite(spoken) || spoken > 0), gone }
+    facts.set(s, fact)
+    return fact
+  }
+  let best = null
+  for (let tier = 0; tier <= 2 && !best; tier++) {
+    for (const s of items.filter((item) => tierOf(item) === tier)) {
+      // Nothing further down a newer app's list can have stopped listening later than the pick.
+      if (best && newer && Number.isFinite(s.lastActivityAt) && s.lastActivityAt < best.endedAt) break
+      // Each `sessions get` holds one of the few read snapshots of an older app, so ask about only a
+      // few sessions and leave the rest to other reads.
+      if (!newer && s.status === 'completed' && gets >= LATEST_GETS) {
+        capped = true
+        break
+      }
+      if (!check(s).usable) continue
+      if (!best || (newer && s.endedAt > best.endedAt)) best = s
+      if (!newer) break
+    }
+  }
+  const lines = []
+  if (best) {
+    lines.push(`Latest finished session with a transcript, among ${scope(total)}:`, newer ? NEWER_COLUMNS : COLUMNS, summaryLine(best))
+    const tier = tierOf(best)
+    if (query && best.snippet) lines.push(`    match (${sourceName(best)}): ${best.snippet.replace(/\s+/g, ' ').trim()}`)
+    if (tier === 1) lines.push('The words are in its transcript, not its title or summary: check that the match fits what the user asked.')
+    if (tier === 2) lines.push(`The words match only its ${sourceName(best)}, not a title, summary or transcript: ask the user to confirm this is the session before you read it.`)
+    const newerItems = items.slice(0, items.indexOf(best))
+    const reason = (s) => {
+      const fact = facts.get(s)
+      if (fact?.gone) return 'it was deleted while this ran'
+      if (s.status === 'in_progress') return 'ExtraBrain is still listening to it'
+      if (s.status !== 'completed') return `its status is ${s.status}`
+      return fact && !fact.usable ? 'it has no transcript' : null
+    }
+    const show = (heading, list, why) => {
+      if (!list.length) return
+      lines.push(heading)
+      for (const s of list.slice(0, 5)) lines.push(`- "${title(s)}" (${date(s.startedAt)}): ${why(s)}`)
+      if (list.length > 5) lines.push(`- and ${list.length - 5} more`)
+    }
+    show('Skipped newer sessions (tell the user):', newerItems.filter(reason), reason)
+    show(
+      'Newer sessions that only mention the words (not the one asked for):',
+      newerItems.filter((s) => !reason(s) && tierOf(s) > tier),
+      (s) => `"${query}" appears only in its ${sourceName(s)}`
+    )
+    lines.push(`Next: run this script again with: read ${best.id}`)
+  } else {
+    lines.push(`No finished session with a transcript among ${capped ? `the newest ${scope(gets)} checked` : scope(items.length)}${total > items.length ? ` (of ${total})` : ''}.`)
+    lines.push(...listing(query ? `Newest sessions matching "${query}"` : 'Newest sessions', items.slice(0, 5).map((s) => ({ ...s, snippet: undefined })), total))
+    if (capped) lines.push('Older sessions were not checked: run `find` to list them.')
+  }
   process.stdout.write(lines.join('\n') + '\n')
 }
 
@@ -404,10 +532,28 @@ const read = (sessionId, pageNumber) => {
   }
 }
 
+// Only --page is an option; anything else that looks like one would become search words.
+const pageOption = (args) => {
+  const at = args.indexOf('--page')
+  const page = at >= 0 ? Number(args[at + 1]) : 1
+  if (at >= 0 && !(Number.isInteger(page) && page >= 1)) fail('--page needs a page number, such as --page 2', 2)
+  const words = at >= 0 ? args.filter((_, i) => i !== at && i !== at + 1) : args
+  const stray = words.find((word) => word.startsWith('--'))
+  if (stray) fail(`Unknown option ${stray}. Usage: find [words...] [--page <n>]`, 2)
+  return { words, page }
+}
+
 const [command, ...rest] = process.argv.slice(2)
-if (command === 'find') find(rest)
+if (command === 'find') {
+  const { words, page } = pageOption(rest)
+  find(words, page)
+} else if (command === 'latest') {
+  const { words, page } = pageOption(rest)
+  if (page !== 1) fail('latest has no pages. Use find --page to list more sessions.', 2)
+  latest(words)
+}
 else if (command === 'current' && !rest.length) current()
 else if (command === 'read' && rest[0]) {
   const at = rest.indexOf('--page')
   read(rest[0], at >= 0 ? Number(rest[at + 1]) || 1 : 1)
-} else fail('Usage: node read-session.mjs find [words...] | current | read <session-id> [--page <n>]', 2)
+} else fail('Usage: node read-session.mjs find [words...] [--page <n>] | latest [words...] | current | read <session-id> [--page <n>]', 2)
