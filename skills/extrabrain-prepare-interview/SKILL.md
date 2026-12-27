@@ -88,6 +88,28 @@ actually read; mark search-snippet-only citations `(snippet only)`. Mark unverif
 estimates. Present questions as likely, never as confirmed, unless a cited report shows they
 were asked. If research yields little, say so and base the files on the role and field.
 
+## Ask what only the user knows
+
+Do this before writing the files. Answers built on a fact the user never gave can only stall: in
+the interview the app has nothing true to say. From the interview map, list the facts the likely
+answers need that only the user knows and their material does not give, such as their own part in
+a project, a real story for a common question their resume does not cover, why they are leaving,
+their notice period, a lesson, or a disagreement. Ask the 5 to 8 most likely to be asked (all of
+them if fewer), most likely first, in one message, each answerable in a sentence or two and
+merging facts that one answer gives. Say that each answer turns a holding line into a real answer.
+When the user can reply, wait for the answers before you write the files.
+
+Write each answer into the files as the user's own fact. A fact still unknown becomes a gap, as
+"Facts only the user knows" in [references/file-formats.md](references/file-formats.md) describes,
+with the closest true fact or a general approach in front of it.
+
+The preparation is not finished while one of these questions is open. If the user cannot answer
+now, or the run is non-interactive, still write and import the files, so they work in the
+interview, and then say plainly which questions are still open and that answering them finishes
+the preparation. Never call it finished or ready while one is open. When the user answers later,
+write the answer into every file that has the gap, remove the marker, replace those files in
+ExtraBrain, and search for that question again. If the user skips a question, keep its marker.
+
 ## Write the files
 
 The brief is the plan for the user to read. It is never imported, because its overview repeats
@@ -354,17 +376,6 @@ uses only those documents, and its profile wins over the pinned one. Only one pr
 wait, and the next recording uses it up, whatever it is for: tell the user. Never start a
 recording.
 
-## Ask what only the user knows
-
-End the preparation with a short list of questions for the user: one for each `[confirm: ...]` gap
-still open in the files, most likely to be asked first, at most eight, merging gaps that one
-answer fills. With each, show the sentence to say until it is answered. Import without waiting for
-the answers; those sentences keep the files usable.
-
-When the user answers, write the answer into every file that has the gap, remove the marker,
-replace those files in ExtraBrain, and search for that question again. If the user skips a
-question, keep its marker and sentence.
-
 ## Prepare the user
 
 Importing the files is not the end of the task: use them to prepare the person.
@@ -389,7 +400,7 @@ terminal text. Use no tables and no nested bullets, and keep it under about 60 l
 answers belong in the files, not in the reply.
 
 ```
-**Interview prep ready · <title>**
+**<Interview prep ready | Interview prep not finished: <n> questions open> · <title>**
 <round type> · <date, if known> · <n> study files · added to ExtraBrain as "<group name>"
 
 AI rules: <"the exact sentence" (URL), or no rule found and where you looked>. <Banned: This setup is for mock interviews only. Quit ExtraBrain before the real interview. | Allowed: any condition | Not found: Ask the recruiter before using ExtraBrain in the interview.>
@@ -429,6 +440,8 @@ Next, I can:
 
 Rules for the reply:
 
+- Use "Interview prep ready" only when no question to the user is open. Otherwise use "Interview
+  prep not finished" and say under the questions that answering them finishes the preparation.
 - Keep "AI rules" and the questions first. Leave out the questions only when no gap is open, and
   "AI rules" only when there is no named employer.
 - Leave out "What I assumed" when you made no assumptions, and "Research limits" when every key claim has a reliable source.

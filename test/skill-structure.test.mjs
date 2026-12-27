@@ -111,6 +111,18 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(flat.includes('Prepare a **rehearsal setup**'), 'no rehearsal setup for a ban on live AI')
   })
 
+  test(`${skill}: asks for the facts only the user knows before writing, and never calls open gaps finished`, () => {
+    // In round 5 of the second experiment 7 of 11 best passages were [confirm] markers nobody had answered.
+    const headings = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1])
+    const ask = headings.indexOf('Ask what only the user knows')
+    const write = headings.findIndex((heading) => heading.startsWith('Write '))
+    assert.ok(ask >= 0 && ask < write, 'the user is not asked before the files are written')
+    assert.ok(flat.includes('Ask the 5 to 8 most likely to be asked'))
+    assert.ok(flat.includes('The preparation is not finished while one of these questions is open.'))
+    assert.ok(flat.includes('Never call it finished or ready while one is open.'))
+    assert.match(flat, /prep not finished: <n> questions open/)
+  })
+
   test(`${skill}: the brief is never imported`, () => {
     // Its overview took a quarter of the top search results in the interview experiment.
     const command = text.match(/documents import --group [^`]*/)?.[0]

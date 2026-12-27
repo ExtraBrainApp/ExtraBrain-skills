@@ -32,7 +32,8 @@ Each topic file:
 - [ ] Every required section for its kind, in order, each `##` heading ending with
       ` - <short topic name>`, and each except Sources with at least 150 characters of content.
 - [ ] The kind-specific checks below.
-- [ ] Every gap is written as `[confirm: <fact> | say: "<sentence>"]`.
+- [ ] Every gap is written as `[confirm: <fact> | say: "<sentence>"]`, after the closest true fact
+      or an "I would" approach.
 - [ ] No paragraph or list block over 1,500 characters outside fenced code.
 
 Brief and topic files:
@@ -103,6 +104,11 @@ unknown fact as one marker, on its own line after the answer:
 - It sounds natural aloud, is not an instruction to the user, and does not mention documents.
 - The answer around the marker is complete without it. Never put a marker inside a sentence the user
   would speak, or in a table.
+- Put what the user can say until then in front of the marker: the closest true fact from their
+  material, and for a method, design or technical question also a general approach in first
+  person that starts "I would". It says how they would do it, never that they did it. Reasons,
+  motives, feelings, lessons and opinions have no general approach: give only the closest true
+  fact, or none.
 - Keep the marker in the same section as the question, so one search result holds both.
 
 ## Interview brief
