@@ -38,8 +38,11 @@ Each problem file:
 - [ ] 45-minute walkthrough: at least four timed phases such as `0–5 min`.
 - [ ] Any fact only the user knows, such as their own past system, a reason or a lesson, is
       written after the answer as `[confirm: <fact> | say: "<sentence>"]`. The sentence states a
-      fact the user gave or is an honest holding line, such as "I'd want to check that and come
-      back to you", never a guess. Never leave a bare `[confirm: ...]`.
+      fact the user gave or a file cites, or is an honest holding line, such as "I'd want to check
+      that and come back to you", never a guess. Never leave a bare `[confirm: ...]`. For a
+      "how did you" gap, give in front of it the closest true fact and a general approach in first
+      person that starts "I would" and says how the user would do it, never that they did it. A
+      reason, motive, opinion, feeling, lesson or example gets neither, only the holding line.
 
 Brief and problem files:
 

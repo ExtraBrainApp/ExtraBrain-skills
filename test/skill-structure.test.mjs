@@ -111,6 +111,23 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(flat.includes('Prepare a **rehearsal setup**'), 'no rehearsal setup for a ban on live AI')
   })
 
+  test(`${skill}: asks for the facts only the user knows before writing, and never calls open gaps finished`, () => {
+    // In round 5 of the second experiment 7 of 11 best passages were [confirm] markers nobody had answered.
+    const headings = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1])
+    const ask = headings.indexOf('Ask what only the user knows')
+    const write = headings.findIndex((heading) => heading.startsWith('Write '))
+    assert.ok(ask >= 0 && ask < write, 'the user is not asked before the files are written')
+    assert.ok(flat.includes('Ask the 5 to 8 most likely to be asked'))
+    assert.ok(flat.includes('The preparation is not finished while one of these questions is open.'))
+    assert.ok(flat.includes('Never call the preparation finished or ready while one is open.'))
+    // Waiting only in an interactive chat: claude -p, workers and quick preps must still get files.
+    assert.ok(flat.includes('In an interactive chat, where the user is talking with you and can reply'), 'no interactive wait')
+    assert.ok(flat.includes('when the user asked for a quick preparation or said they cannot answer now'), 'a quick prep waits')
+    assert.ok(flat.includes('a one-shot or scheduled run such as `claude -p`, or a task given to you as a worker or subagent'), 'a one-shot run waits')
+    assert.ok(flat.includes('prepare it again with the new IDs'), 'replaced documents leave the prepared session behind')
+    assert.match(flat, /prep not finished: <n> open questions/)
+  })
+
   test(`${skill}: the brief is never imported`, () => {
     // Its overview took a quarter of the top search results in the interview experiment.
     const command = text.match(/documents import --group [^`]*/)?.[0]
