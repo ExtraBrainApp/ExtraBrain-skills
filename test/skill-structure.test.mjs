@@ -133,6 +133,17 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     // The CLI rejects prompts above 2000 characters; leave room for the placeholders and the rehearsal line.
     assert.ok(profile.prompt.length <= 1500, `the prompt template has ${profile.prompt.length} characters`)
   })
+
+  test(`${skill}: the profile answers first and keeps notes to the user in one last line`, () => {
+    // "Start with that sentence" made 32 of 90 answers open with a holding line in the second experiment.
+    const { prompt } = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
+    assert.doesNotMatch(prompt, /start with that sentence/i)
+    assert.ok(prompt.includes('answer first anyway'), 'the profile does not answer before the say sentence')
+    assert.ok(prompt.includes('Use the say sentence only when the question asks for exactly that fact.'))
+    assert.ok(prompt.includes('Every line I say is in first person.'))
+    assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
+    assert.ok(prompt.includes('never guess'))
+  })
 }
 
 test('no skill describes a context field for prepare_session', () => {
