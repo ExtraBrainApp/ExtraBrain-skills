@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/
@@ -140,7 +142,21 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const name = text.match(/^ {3}name="(.+)"$/m)?.[1]
     assert.ok(name, 'the check has no name')
     assert.ok(text.includes(`Always search the imported \\"${name}\\" documents`), `the profile does not search for ${name}`)
-    assert.ok(text.includes('documents search --limit 3 "$name $1"'), 'the check does not search for the name')
+    assert.ok(text.includes('documents search --limit 3 "$name $words"'), 'the check does not search for the name')
+  })
+
+  test(`${skill}: the search check runs and reports PASS and MISS`, () => {
+    // Claude Code replaced "$1" and "$2" in the old check with the words the skill was started with.
+    const block = text.match(/Run all 10 as one command:\n\n {3}```sh\n([\s\S]*?)\n {3}```/)?.[1]
+    assert.ok(block, 'no search check')
+    const script = block
+      .replace(/^ {3}/gm, '')
+      .replace('"<key words of question 1>|<phrase from its answer>"', '"ledger shadow mode|five weeks in shadow"')
+      .replace('"<key words of question 2>|<phrase from its answer>"', '"notice period|three months"')
+    const bin = mkdtempSync(join(tmpdir(), 'check-'))
+    writeFileSync(join(bin, 'extrabrain'), '#!/bin/sh\nfor a; do last=$a; done\ncase "$last" in *ledger*) echo "We ran five weeks in shadow mode";; *) echo "nothing";; esac\n', { mode: 0o755 })
+    const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } })
+    assert.equal(result.stdout, 'PASS ledger shadow mode\nMISS notice period\n')
   })
 
   test(`${skill}: the profile template always searches the documents and fits the CLI limits`, () => {
@@ -163,6 +179,30 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
   })
 }
+
+test('no skill text has a placeholder that Claude Code replaces with the skill arguments', () => {
+  // $0 to $9 and $ARGUMENTS are replaced before the agent reads the text, also inside code blocks.
+  for (const skill of skills) {
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /\$(\d|\{\d|ARGUMENTS)/, `${file} has a dollar placeholder`)
+    }
+  }
+})
+
+test('every skill that prepares a session knows named preparations and keeps the old app working', () => {
+  // The app keeps several named, dated preparations since MCP contract 2026-12-27; 1.0.3 keeps one.
+  for (const skill of skills) {
+    const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8').replace(/\s+/g, ' ')
+    if (!text.includes('prepare_session')) continue
+    assert.ok(text.includes('`contractVersion` `2026-12-27` or later, or a `list_session_preparations` tool (ExtraBrain newer than 1.0.3)'), `${skill} does not detect named preparations`)
+    assert.match(text, /a `name` the user recognises/, `${skill} leaves out the required name`)
+    assert.match(text, /`startsAt`/, `${skill} leaves out the start time`)
+    assert.ok(text.includes('ExtraBrain 1.0.3 and older'), `${skill} drops the old app`)
+    assert.ok(text.includes('press Listen before typing anything'), `${skill} does not warn about typing first`)
+    assert.ok(text.includes('Add `startsAt` only when the user gave the exact start time'), `${skill} guesses the start time`)
+    assert.match(text, /same name/, `${skill} adds a duplicate preparation on a re-run`)
+  }
+})
 
 test('no skill describes a context field for prepare_session', () => {
   for (const skill of skills) {
