@@ -144,7 +144,8 @@ The directory must contain exactly these six files:
   setup: in mock interviews only, or in the interview too. The brief is the plan for the user to
   read and is never imported, so put every fact an answer needs in the case files.
 - `01-<company-slug>-<problem-slug>.md` through `05-<company-slug>-<problem-slug>.md`, one per
-  problem. ExtraBrain derives display names from file names, so keep the company slug in them.
+  problem. Keep the company slug in them: ExtraBrain writes its own display name for each
+  document from its content (`displayName`), and shows the file name next to it in search results.
 
 Then review technical consistency. This is mandatory, because most errors in model answers are
 contradictions between sections, not missing sections. For every problem file, go through the
@@ -261,21 +262,26 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    say. Take three to six key words from each, and a short phrase that appears only in the passage
    with the answer: plain letters and digits from one line of the file, without quotes. The app's
    AI usually puts the name from the profile's "Always search" sentence in front of its searches,
-   and those words count too, so `check` does the same. Run all 10 as one command:
+   and those words count too, so the check does the same. Run all 10 as one command:
 
    ```sh
    name="<Company> system design"
-   check() {
-     EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents search --limit 3 "$name $1" |
-       grep -qF -- "$2" && echo "PASS $1" || echo "MISS $1"
-   }
-   check "<key words of question 1>" "<phrase from its answer>"
-   check "<key words of question 2>" "<phrase from its answer>"
+   printf '%s\n' \
+     "<key words of question 1>|<phrase from its answer>" \
+     "<key words of question 2>|<phrase from its answer>" |
+   while IFS='|' read -r words phrase; do
+     EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents search --limit 3 "$name $words" </dev/null |
+       grep -qF -- "$phrase" && echo "PASS $words" || echo "MISS $words"
+   done
    ```
+
+   Write one line per question, with `|` between its key words and its phrase and no `|` or `"`
+   inside them. Keep the loop as written. It uses no `$` followed by a digit, because Claude Code
+   replaces those in skill text with the words the skill was started with.
 
    In PowerShell, run each search, with the name in front, and look for the phrase in its output.
    The limit is 3 because the app shows its AI only about three passages. If every question
-   misses, run one search without `check` to see whether it fails.
+   misses, run one search by itself to see whether it fails.
 
    Once you have searched, keep the name and the key words as they are: the interviewer and the
    app will not adapt to the file, so rewording a search until it passes hides the problem. For
@@ -344,14 +350,28 @@ because the profile was not found (exit `9`, or exit `8` with type `NOT_FOUND` f
 list profiles again and pick a current one; do not ask the user to update the app for it. If
 profiles are not supported, tell the user to choose the profile in the app.
 
-The CLI cannot limit a session to chosen documents. When the ExtraBrain MCP server is connected
-and the user wants the next session set up, read `extrabrain://preparation/next`, then call
-`prepare_session` with a new `requestId`, the current `revision` as `expectedRevision`, the
-`profile` (`kind` and `id`), and as `documentIds` the study files you imported plus the user's
-resume if ExtraBrain has it. There is no field for context or notes. Search in that session then
-uses only those documents, and its profile wins over the pinned one. Only one preparation can
-wait, and the next recording uses it up, whatever it is for: tell the user. Never start a
-recording.
+The CLI cannot limit a session to chosen documents: CLI 0.1.17 has no command to prepare one.
+When the ExtraBrain MCP server is connected and the user wants the session set up, prepare it with
+MCP. Read `extrabrain://capabilities` first to see which kind the app has:
+
+- `contractVersion` `2026-12-27` or later, or a `list_session_preparations` tool (ExtraBrain newer
+  than 1.0.3): several named preparations can wait, and each is picked by its start time. Call
+  `prepare_session` with a new `requestId`, a `name` the user recognises such as `Monzo initial
+  call` (required), `startsAt` with the interview start in ISO 8601 with a time zone when you know
+  it, the `profile` (`kind` and `id`), and as `documentIds` the study files you imported plus the
+  user's resume if ExtraBrain has it. Then call `list_session_preparations` to confirm it. With a
+  start time, Listen uses it by itself from 15 minutes before that time to 60 minutes after, and it
+  stays until then. Without one, the user selects Use on the start screen, and it is used once.
+  Other preparations stay, so for a loop prepare each round with its own name, time and profile.
+- An older contract (ExtraBrain 1.0.3 and older, `prepare_session` without `name`): only one
+  preparation can wait. Read `extrabrain://preparation/next`, then call `prepare_session` with a
+  new `requestId`, the current `revision` as `expectedRevision`, the `profile` and the
+  `documentIds`. It replaces a waiting one, and the next recording uses it up, whatever it is for.
+
+There is no field for context or notes. Search in a prepared session uses only its documents, and
+its profile wins over the pinned one. Only a new conversation takes a preparation: tell the user to
+press Listen before typing anything, because a typed question opens a conversation that Listen then
+continues without it. Tell the user how it behaves. Never start a recording.
 
 ## Prepare the user
 
