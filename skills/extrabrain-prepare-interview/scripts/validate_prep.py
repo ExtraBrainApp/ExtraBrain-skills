@@ -101,8 +101,12 @@ def check_citations(name, text, errors):
 
 def check_gaps(name, text, errors):
     """Every open gap needs a sentence the user can say aloud."""
-    for gap in re.findall(r"\[confirm\b[^\]]*\]?", text, flags=re.I):
-        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap):
+    prose = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", "", text, flags=re.M | re.S)
+    # `[confirm]` in inline code or before a link target is not a gap; citations may nest in one.
+    gaps = re.findall(r"\[confirm\s*:(?:[^\[\]]|\[[^\]]*\])*\]?|(?<!`)\[confirm\](?![(`])", prose,
+                      flags=re.I)
+    for gap in gaps:
+        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap, flags=re.I):
             errors.append(f"{name}: gap '{gap[:60]}' needs a sentence to say aloud: "
                           "[confirm: <fact> | say: \"<sentence>\"]")
 

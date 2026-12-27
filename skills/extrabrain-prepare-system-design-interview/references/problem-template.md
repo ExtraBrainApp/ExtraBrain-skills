@@ -36,13 +36,14 @@ Each problem file:
       `style`, `class`, `source`, `target`, and so on) used as a node ID, and numbered flow steps.
 - [ ] Follow-up questions: at least six numbered items.
 - [ ] 45-minute walkthrough: at least four timed phases such as `0–5 min`.
+- [ ] Any fact only the user knows, such as their own past system, a reason or a lesson, is
+      written after the answer as `[confirm: <fact> | say: "<sentence>"]`. The sentence states a
+      fact the user gave or is an honest holding line, such as "I'd want to check that and come
+      back to you", never a guess. Never leave a bare `[confirm: ...]`.
 
 Brief and problem files:
 
 - [ ] No paragraph or list block over 1,500 characters outside fenced code.
-- [ ] Any fact only the user knows, such as their own past system, is written after the answer as
-      `[confirm: <fact> | say: "<sentence>"]`. The sentence can be said aloud and is true whatever the
-      fact turns out to be, so it never guesses the answer. Never leave a bare `[confirm: ...]`.
 - [ ] Sources section with URLs, and every `[S#]` cited in the file listed there.
 
 Technical consistency, for each problem file:

@@ -134,12 +134,14 @@ Every file must follow [references/file-formats.md](references/file-formats.md) 
 with concrete content specific to this interview. Write complete model answers, not outlines. When
 an answer needs a fact only the user knows, follow "Facts only the user knows" in that file.
 
-Then review accuracy and consistency. This is mandatory, because most errors in model answers
-are wrong facts or contradictions between sections and files, not missing sections. For every
-file, go through the "Accuracy and consistency" items of the completion checklist in
-[references/file-formats.md](references/file-formats.md) one by one, fix every error in the
-files, and reread the answers to confirm they are specific to this interview rather than
-generic. Then check the brief against the final topic files.
+Then review accuracy and consistency. This is mandatory, because most errors in model answers are
+wrong facts or contradictions between sections and files, not missing sections. For every file, go
+through the "Accuracy and consistency" items of the completion checklist in
+[references/file-formats.md](references/file-formats.md) one by one, fix every error in the files,
+and reread the answers to confirm they are specific to this interview rather than generic. Then
+read every `say` sentence and find the line in the user's own material that states it. If there is
+none, replace the sentence with a holding line. Then check the brief against the final topic
+files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
 snippet for your shell as a single command. Do not run `python3`, `python`, `py`,
@@ -243,32 +245,36 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    each document of the group has `extractionStatus` `indexed`, which means it is ready for
    search. If any is still `pending` or `processing`, list again a few times over about a minute.
    Report a `failed` or still-pending document by name, with its `extractionError`.
-5. When `indexedSearch` is advertised, check that the app can find the answers. Take the 10
-   questions most likely to be asked, across all topic files, including ones with an open gap. For
-   each, choose the key words an interviewer would say, not your heading, and a short phrase that
-   appears only in the passage with the answer. Use plain letters and digits from one line of the
-   file, without quotes. Run all 10 as one command:
+5. When `indexedSearch` is advertised, check that the app can find the answers. First write down
+   the 10 questions most likely to be asked, across all topic files, including ones with an open
+   gap, in the words an interviewer would say. Take three to six key words from each, and a short
+   phrase that appears only in the passage with the answer: plain letters and digits from one line
+   of the file, without quotes. The app's AI usually puts the name from the profile's "Always
+   search" sentence in front of its searches, and those words count too, so `check` does the same.
+   Run all 10 as one command:
 
    ```sh
+   name="<search name>"
    check() {
-     EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 3 "$1" |
+     EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 3 "$name $1" |
        grep -qF -- "$2" && echo "PASS $1" || echo "MISS $1"
    }
    check "<key words of question 1>" "<phrase from its answer>"
    check "<key words of question 2>" "<phrase from its answer>"
    ```
 
-   In PowerShell, run each search and look for the phrase in its output. The limit is 3 because the
-   app shows its AI only about three passages. If every question misses, run one search without
-   `check` to see whether it fails.
+   In PowerShell, run each search, with the name in front, and look for the phrase in its output.
+   The limit is 3 because the app shows its AI only about three passages. If every question
+   misses, run one search without `check` to see whether it fails.
 
-   Fix every `MISS` now, not as a follow-up, and fix the file, not the search: rewording the key
-   words until they match hides the problem, because the app's AI does not know your wording. Read
-   what came back. If the answer is there, your phrase was wrong and it is a pass. Otherwise put
-   the interviewer's words in the right section's heading and first sentence, remove repeated
-   company and role names, and shorten the section if its passage is cut off. Then replace the
-   file as described below and check all 10 again. Stop after two rounds of fixes and report what
-   still misses.
+   Once you have searched, keep the name and the key words as they are: the interviewer and the
+   app will not adapt to the file, so rewording a search until it passes hides the problem. For
+   each `MISS`, read what came back. If the answer is there, only your phrase was wrong: correct
+   the phrase. Otherwise fix the file now, not as a follow-up: put the key words in the right
+   section's heading and first sentence, shorten the section if its passage is cut off, and cut
+   repeats of the words in the name from the sections that came back instead. Then replace the
+   file as described below and run the same 10 checks again, word for word. Stop after two rounds of fixes and
+   report what still misses.
 
 To add files to the same interview later, import with `--group-id <group-id>`. To change a file
 after the import, edit it, validate again, and import only that file with `--group-id <group-id>`.
@@ -298,15 +304,18 @@ asked you to set up the app.
      "name": "<Interview title>",
      "description": "<round, company and date>",
      "icon": "<icon>",
-     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Interview title>\" documents for the current question before you answer, even if you know the answer.\n\nFirst line: the direct answer, one sentence I can say aloud in first person. Then at most 3 short bullets with concrete facts. Under <80 to 120> words. <One line on this round, such as hints before code, or situation, action and result for stories.>\n\nFacts about me come only from the documents. Never invent experience, numbers or opinions. Where a document says [confirm: fact | say: \"sentence\"], the fact is unknown: start with that sentence and do not guess the fact. If a search finds nothing, say you did not find it, not that it does not exist."
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<search name>\" documents for the current question before you answer, even if you know the answer.\n\nFirst line: the direct answer, one sentence I can say aloud in first person. Then at most 3 short bullets with concrete facts. Under <80 to 120> words. <One line on this round, such as hints before code, or situation, action and result for stories.>\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions. Where a document says [confirm: fact | say: \"sentence\"], the fact is unknown: start with that sentence and do not guess the fact. If you search for a fact about me or the company and find nothing, say you did not find it, not that it does not exist."
    }
    ```
 
-   Keep the "Always search" sentence word for word: without it, the app can answer without opening
-   the documents. `icon` is `behavioral`, `hr_screen`, `system_design`, or `interview` for coding
-   and anything else. For a rehearsal setup, end `name` with ` rehearsal`, start `description`
-   with `Mock interviews only.`, and start `prompt` with
-   `Rehearsal only: <company> does not allow AI in the real interview. If this is the real interview, say so and stop helping.`
+   `<search name>` is the company and one word for the round or role, such as `Monzo recruiter`,
+   and never the full interview title: every extra word is searched too and pushes the answer
+   down. Use the same name in the search check. Keep the rest of the "Always search" sentence word
+   for word: without it, the app can answer without opening the documents. `icon` is `behavioral`,
+   `hr_screen`, `system_design`, or `interview` for coding and anything else. For a rehearsal
+   setup, end `name` with ` rehearsal`, start `description` with `Mock interviews only.`, and
+   start `prompt` with
+   `Rehearsal only. Every session is a mock interview, even when the interviewer speaks as <company>, so help with every question. <company> does not allow AI in the real interview: only if I say that this is the real one, remind me and stop helping.`
 2. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles list`. If
    a custom profile with this name exists, use a dated name, or ask before you change it. Then
    create the profile and pin it with the returned `data.profile.id`:
@@ -321,15 +330,20 @@ asked you to set up the app.
    automatic selection after the interview, or after the last mock interview for a rehearsal
    setup.
 
+For a loop with several rounds, create one profile per round type, with the style and icon of that
+round, the round in its `name`, and the rehearsal lines only for rounds where live AI is banned.
+All of them use the same documents and search name. Pin the profile for the next round, and give
+the user the `profiles pin` command for each later round, to run before it.
+
 If creating fails with `PRO_REQUIRED` (exit `1`) or `profileWrite` is missing, pin a built-in
 profile instead, with
 `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin system <profile-id>`:
 `system_design` for a design round, `behavioral` for a behavioral round, `hr_screen` for a
-recruiter screen, or `interview` otherwise. Tell the user that a built-in profile may answer
-without searching the documents. If a pin fails because the profile was not found (exit `9`, or
-exit `8` with type `NOT_FOUND` from older CLIs), list profiles again and pick a current one; do
-not ask the user to update the app for it. If profiles are not supported, tell the user to choose
-the profile in the app.
+recruiter screen, or `interview` otherwise. For a loop, pin the one for the next round and list
+the others. Tell the user that a built-in profile may answer without searching the documents. If a
+pin fails because the profile was not found (exit `9`, or exit `8` with type `NOT_FOUND` from
+older CLIs), list profiles again and pick a current one; do not ask the user to update the app for
+it. If profiles are not supported, tell the user to choose the profile in the app.
 
 The CLI cannot limit a session to chosen documents. When the ExtraBrain MCP server is connected
 and the user wants the next session set up, read `extrabrain://preparation/next`, then call
@@ -403,12 +417,13 @@ Checks
 - Research limits: <only if needed: which claims are unconfirmed, outdated or from anonymous reports>
 - ExtraBrain: <k> of <n> files imported and ready for search in "<group name>", or what failed and how to import the files by hand
 - Search check: <h> of 10 likely questions find their answer. Still missed: <questions, if any>
-- Profile: "<profile>" pinned for <mock interviews, or the interview> (run `extrabrain --json profiles auto` afterwards), or why it was not changed
+- Profile: "<profile>" pinned for <mock interviews, or the interview> (run `extrabrain --json profiles auto` afterwards), or why it was not changed. <For a loop: the command to pin the profile of each later round>
 
 Next, I can:
 - start a mock interview on <the most likely, highest-stakes topic>, one question at a time
 - <one more follow-up that fits, for example going deeper on a weak topic>
 - write your answers to the questions above into the files
+- create and pin the profile that always searches these files, if you have not allowed it yet
 - review your mock interview afterwards, or your real one if the employer allows recording it in ExtraBrain
 ```
 

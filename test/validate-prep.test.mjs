@@ -169,6 +169,15 @@ for (const [skill, prep, okLine] of [
   test(`${skill}: a gap with a sentence to say aloud passes`, { skip }, () =>
     passes(prep({ problemExtra: '\n\n[confirm: notice period | say: "I\'ll check my contract and send you the date today."]' })))
 
+  for (const [label, extra] of [
+    ['React state', '\n\n```jsx\nconst [confirm, setConfirm] = useState(false)\nuseEffect(run, [confirm])\n```'],
+    ['React state in a sentence', ' Keep `const [confirm, setConfirm]` and the `[confirm]` dependency.'],
+    ['a link', ' See [Confirm order](https://example.com/confirm) and [confirm](https://example.com).'],
+    ['a gap with a citation', '\n\n[confirm: which [S1] figure | Say: "I would want to check that and come back to you."]']
+  ]) {
+    test(`${skill}: ${label} is not a bare gap`, { skip }, () => passes(prep({ problemExtra: extra })))
+  }
+
   for (const gap of ['[confirm: notice period]', '[confirm]', '[confirm: notice period | say: ""]', '[confirm: notice period | say: ask me]']) {
     test(`${skill}: the gap ${gap} without a sentence to say aloud fails`, { skip }, () =>
       fails(prep({ problemExtra: `\n\n${gap}` }), /needs a sentence to say aloud/))

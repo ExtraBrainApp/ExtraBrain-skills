@@ -120,9 +120,10 @@ Then review technical consistency. This is mandatory, because most errors in mod
 contradictions between sections, not missing sections. For every problem file, go through the
 "Technical consistency" items of the completion checklist in
 [references/problem-template.md](references/problem-template.md) one by one, fix every
-contradiction in the files, and reread each API, data model, and architecture section to
-confirm it is specific to this company's product. Then check the brief against the final case
-files.
+contradiction in the files, and reread each API, data model, and architecture section to confirm
+it is specific to this company's product. Then read every `say` sentence and find the line in the
+user's own material that states it. If there is none, replace the sentence with a holding line.
+Then check the brief against the final case files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
 snippet for your shell as a single command. Do not run `python3`, `python`, `py`,
@@ -225,32 +226,35 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    each document of the group has `extractionStatus` `indexed`, which means it is ready for
    search. If any is still `pending` or `processing`, list again a few times over about a minute.
    Report a `failed` or still-pending document by name, with its `extractionError`.
-5. When `indexedSearch` is advertised, check that the app can find the answers. Take the 10
-   questions most likely to be asked, two for each case. For each, choose the key words an
-   interviewer would say, not your heading, and a short phrase that appears only in the passage
-   with the answer. Use plain letters and digits from one line of the file, without quotes. Run
-   all 10 as one command:
+5. When `indexedSearch` is advertised, check that the app can find the answers. First write down
+   the 10 questions most likely to be asked, two for each case, in the words an interviewer would
+   say. Take three to six key words from each, and a short phrase that appears only in the passage
+   with the answer: plain letters and digits from one line of the file, without quotes. The app's
+   AI usually puts the name from the profile's "Always search" sentence in front of its searches,
+   and those words count too, so `check` does the same. Run all 10 as one command:
 
    ```sh
+   name="<Company> system design"
    check() {
-     EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents search --limit 3 "$1" |
+     EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json documents search --limit 3 "$name $1" |
        grep -qF -- "$2" && echo "PASS $1" || echo "MISS $1"
    }
    check "<key words of question 1>" "<phrase from its answer>"
    check "<key words of question 2>" "<phrase from its answer>"
    ```
 
-   In PowerShell, run each search and look for the phrase in its output. The limit is 3 because the
-   app shows its AI only about three passages. If every question misses, run one search without
-   `check` to see whether it fails.
+   In PowerShell, run each search, with the name in front, and look for the phrase in its output.
+   The limit is 3 because the app shows its AI only about three passages. If every question
+   misses, run one search without `check` to see whether it fails.
 
-   Fix every `MISS` now, not as a follow-up, and fix the file, not the search: rewording the key
-   words until they match hides the problem, because the app's AI does not know your wording. Read
-   what came back. If the answer is there, your phrase was wrong and it is a pass. Otherwise put
-   the interviewer's words in the right section's heading and first sentence, remove repeated
-   company and role names, and shorten the section if its passage is cut off. Then replace the
-   file as described below and check all 10 again. Stop after two rounds of fixes and report what
-   still misses.
+   Once you have searched, keep the name and the key words as they are: the interviewer and the
+   app will not adapt to the file, so rewording a search until it passes hides the problem. For
+   each `MISS`, read what came back. If the answer is there, only your phrase was wrong: correct
+   the phrase. Otherwise fix the file now, not as a follow-up: put the key words in the right
+   section's heading and first sentence, shorten the section if its passage is cut off, and cut
+   repeats of the words in the name from the sections that came back instead. Then replace the
+   file as described below and run the same 10 checks again, word for word. Stop after two rounds of fixes and
+   report what still misses.
 
 To change a file after the import, edit it, validate again, and import only that file with
 `--group-id <group-id>`. When the new copy is `indexed`, delete the outdated copy with
@@ -279,14 +283,14 @@ asked you to set up the app.
      "name": "<Company> system design",
      "description": "<round, company and date>",
      "icon": "system_design",
-     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents. Never invent experience, numbers or opinions. Where a document says [confirm: fact | say: \"sentence\"], the fact is unknown: start with that sentence and do not guess the fact. If a search finds nothing, say you did not find it, not that it does not exist."
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions. Where a document says [confirm: fact | say: \"sentence\"], the fact is unknown: start with that sentence and do not guess the fact. If you search for a fact about me or the company and find nothing, say you did not find it, not that it does not exist."
    }
    ```
 
    Keep the "Always search" sentence word for word: without it, the app can answer without opening
    the documents. For a rehearsal setup, end `name` with ` rehearsal`, start `description` with
    `Mock interviews only.`, and start `prompt` with
-   `Rehearsal only: <company> does not allow AI in the real interview. If this is the real interview, say so and stop helping.`
+   `Rehearsal only. Every session is a mock interview, even when the interviewer speaks as <company>, so help with every question. <company> does not allow AI in the real interview: only if I say that this is the real one, remind me and stop helping.`
 2. Run
    `EXTRABRAIN_CALLER=skill:extrabrain-prepare-system-design-interview extrabrain --json profiles list`.
    If a custom profile with this name exists, use a dated name, or ask before you change it. Then
@@ -390,6 +394,7 @@ Checks
 Next, I can:
 - start a mock interview on <the most likely, highest-stakes topic>, one question at a time
 - <one more follow-up that fits, for example going deeper on a weak topic>
+- create and pin the profile that always searches these files, if you have not allowed it yet
 - review your mock interview afterwards, or your real one if the company allows recording it in ExtraBrain
 ```
 

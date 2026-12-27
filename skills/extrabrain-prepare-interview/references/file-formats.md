@@ -49,8 +49,8 @@ Accuracy and consistency, for each topic file:
       gives the stated result. Each number has one value across sections and files.
 - [ ] Model answers, follow-ups, and walkthroughs agree with each other and with the concepts,
       cases, and cheat sheets they rely on; no file contradicts another.
-- [ ] Answers and stories use only details the user supplied, and every `say` sentence is true
-      whatever the missing fact turns out to be; each story's `Use for` matches the questions that
+- [ ] Answers and stories use only details the user supplied, and every `say` sentence states a
+      supplied fact or is a holding line; each story's `Use for` matches the questions that
       point to it.
 - [ ] A `case` with a technical design is internally consistent: every table, field, and status
       the API or flows use is defined in its data model, idempotency keys match the stored
@@ -87,14 +87,20 @@ unknown fact as one marker, on its own line after the answer:
 [confirm: notice period | say: "I'll check my contract and send you the exact notice period today."]
 ```
 
-- The `say` sentence must be true whatever the fact turns out to be, so it never picks an answer.
-  For "Are you interviewing elsewhere?", "I'm talking to a few companies" is a guess; "I'll send
-  you any dates that could affect your timeline today" is not. For a missing example or lesson,
-  use the nearest fact the user gave, or "I'd like to think of a good example. Can we come back to
-  that?".
+- A `say` sentence is one of two things. Either it states a fact the user gave or a file cites, or
+  it is an honest holding line, such as "I'd want to check that and come back to you" or "I'd like
+  to give you a proper answer to that. Can we come back to it?". Anything else is an invented
+  fact.
+- Reasons, motives, preferences, opinions, lessons, examples, and other interviews are facts only
+  the user knows. If the user did not state one, use a holding line, and leave it out of the
+  answer around the marker too. A likely or flattering guess is still invented:
+  - Why are you leaving? Not "I'm looking for bigger scope", unless the user wrote that.
+  - Why us? Not "What draws me is your mission".
+  - What did you learn? Not "I'd repeat the shadow mode", even if the shadow mode is in the resume.
+  - Are you interviewing elsewhere? Not "I'm talking to a few companies".
+- A feeling, a denial, and a commitment are facts too. Not "I've enjoyed my time there", "I haven't
+  seen your guidance", or "I'm happy with the advertised range", unless the user said so.
 - It sounds natural aloud, is not an instruction to the user, and does not mention documents.
-- Reasons, motives, preferences, lessons, and other interviews are facts only the user knows, too:
-  an answer that states one the user did not give needs a marker.
 - The answer around the marker is complete without it. Never put a marker inside a sentence the user
   would speak, or in a table.
 - Keep the marker in the same section as the question, so one search result holds both.

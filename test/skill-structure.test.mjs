@@ -118,6 +118,14 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(!command.includes('/00-'), 'the import command includes the brief')
   })
 
+  test(`${skill}: the search check uses the name the profile puts in the app's searches`, () => {
+    // The app's AI copies that name into its queries, and ranking counts every word of it.
+    const name = text.match(/^ {3}name="(.+)"$/m)?.[1]
+    assert.ok(name, 'the check has no name')
+    assert.ok(text.includes(`Always search the imported \\"${name}\\" documents`), `the profile does not search for ${name}`)
+    assert.ok(text.includes('documents search --limit 3 "$name $1"'), 'the check does not search for the name')
+  })
+
   test(`${skill}: the profile template always searches the documents and fits the CLI limits`, () => {
     const profile = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.deepEqual(Object.keys(profile), ['name', 'description', 'icon', 'prompt'])

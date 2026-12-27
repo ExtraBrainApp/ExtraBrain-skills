@@ -122,7 +122,7 @@ Settings > MCP). Otherwise pin the profile with the CLI and say that the session
 1. Read `extrabrain://preparation/next` for the current `revision`. If a preparation is already waiting, ask before
    replacing it: there is only one.
 2. Call `prepare_session` with a new `requestId`, that `revision` as `expectedRevision`, `profile`
-   (`{ "kind": "system" | "custom", "id": "..." }`; custom needs ExtraBrain Pro), `documentIds` (up to 100 indexed documents), and
+   (`{ "kind": "system" | "custom", "id": "..." }`; custom needs ExtraBrain Pro), `documentIds` (up to 100 indexed documents; left out or empty, the session searches no documents at all), and
    optionally `overrides` (`autoAnalyzeQuestions`, `autoAnalyzeTopics`, `captureBeforeAnalysis`). There is no field for
    context or notes: put those in a document or in the profile's prompt.
 3. Read `extrabrain://preparation/next` again to confirm it. On a conflict, use the current revision and a new `requestId`.
