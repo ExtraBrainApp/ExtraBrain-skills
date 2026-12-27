@@ -105,10 +105,11 @@ unknown fact as one marker, on its own line after the answer:
 - The answer around the marker is complete without it. Never put a marker inside a sentence the user
   would speak, or in a table.
 - Put what the user can say until then in front of the marker: the closest true fact from their
-  material, and for a method, design or technical question also a general approach in first
-  person that starts "I would". It says how they would do it, never that they did it. Reasons,
-  motives, feelings, lessons and opinions have no general approach: give only the closest true
-  fact, or none.
+  material, and for every "how did you" gap (a method, a design, a technical choice, how they
+  communicated, mentored, or kept people aligned) also a general approach in first person that
+  starts "I would". It says how they would do it, never that they did it. Reasons, motives,
+  feelings, lessons and opinions have no general approach: give only the closest true fact, or
+  none.
 - Keep the marker in the same section as the question, so one search result holds both.
 
 ## Interview brief
