@@ -1,6 +1,6 @@
 ---
 name: use-extrabrain
-description: "Manage ExtraBrain reference documents through the standalone extrabrain CLI. Use for importing local files, checking import progress, listing or searching documents, reading extracted text, exporting originals, deleting a document or a whole document group, or updating the CLI itself. Also use to set up the next ExtraBrain session with a chosen profile and documents, and to summarize or search recorded ExtraBrain sessions when no more specific ExtraBrain skill fits."
+description: "Works with the user's ExtraBrain library through the standalone extrabrain CLI: their reference documents (uploaded docs, notes, imported preparation material, document groups) and their recorded sessions (meetings, calls and interviews, with transcripts). Imports local files, checks import progress, lists, searches, reads, exports or deletes documents and groups, finds, shows or summarizes recorded sessions and transcripts, sets up the next session with a profile and documents, and updates the CLI. Use when the user asks about their documents, docs, uploads, notes, sessions, calls, meetings, recordings or transcripts, even without saying ExtraBrain, such as 'delete the pricing notes doc', 'what does my escalation policy say' or 'summarize my latest session', unless they point to a local file or path. For action items, open follow-ups, grammar, communication or interview feedback on a session, or to prepare for an interview, use the matching ExtraBrain skill instead."
 ---
 
 # Use ExtraBrain
