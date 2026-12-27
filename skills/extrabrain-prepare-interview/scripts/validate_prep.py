@@ -99,6 +99,14 @@ def check_citations(name, text, errors):
         errors.append(f"{name}: [S{number}] is cited but not listed in Sources")
 
 
+def check_gaps(name, text, errors):
+    """Every open gap needs a sentence the user can say aloud."""
+    for gap in re.findall(r"\[confirm\b[^\]]*\]?", text, flags=re.I):
+        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap):
+            errors.append(f"{name}: gap '{gap[:60]}' needs a sentence to say aloud: "
+                          "[confirm: <fact> | say: \"<sentence>\"]")
+
+
 def check_blocks(name, text, errors):
     for block in re.split(r"\n\s*\n", text):
         if block.lstrip().startswith("```"):
@@ -164,6 +172,7 @@ def check_topic(path, title, errors):
             errors.append(f"{name}: section '{heading}' is too thin ({len(body.strip())} chars)")
     check_citations(name, text, errors)
     check_blocks(name, text, errors)
+    check_gaps(name, text, errors)
 
 
 def check_brief(path, topic_count, errors):

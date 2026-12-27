@@ -40,6 +40,9 @@ Each problem file:
 Brief and problem files:
 
 - [ ] No paragraph or list block over 1,500 characters outside fenced code.
+- [ ] Any fact only the user knows, such as their own past system, is written after the answer as
+      `[confirm: <fact> | say: "<sentence>"]`. The sentence can be said aloud and is true whatever the
+      fact turns out to be, so it never guesses the answer. Never leave a bare `[confirm: ...]`.
 - [ ] Sources section with URLs, and every `[S#]` cited in the file listed there.
 
 Technical consistency, for each problem file:

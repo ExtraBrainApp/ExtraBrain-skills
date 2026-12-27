@@ -101,3 +101,35 @@ test('every session skill picks the latest session by the same rules', () => {
   assert.ok(rules[0], 'no rules for "latest"')
   for (const rule of rules) assert.equal(rule, rules[0])
 })
+
+for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-design-interview']) {
+  const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8')
+  const flat = text.replace(/\s+/g, ' ')
+
+  test(`${skill}: checking the employer's AI rules is the first step`, () => {
+    assert.equal(text.match(/^## (.+)$/m)?.[1], "First, check the employer's AI rules")
+    assert.ok(flat.includes('Prepare a **rehearsal setup**'), 'no rehearsal setup for a ban on live AI')
+  })
+
+  test(`${skill}: the brief is never imported`, () => {
+    // Its overview took a quarter of the top search results in the interview experiment.
+    const command = text.match(/documents import --group [^`]*/)?.[0]
+    assert.ok(command, 'no import command')
+    assert.ok(!command.includes('/00-'), 'the import command includes the brief')
+  })
+
+  test(`${skill}: the profile template always searches the documents and fits the CLI limits`, () => {
+    const profile = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
+    assert.deepEqual(Object.keys(profile), ['name', 'description', 'icon', 'prompt'])
+    assert.ok(profile.prompt.includes('documents for the current question before you answer, even if you know the answer.'))
+    // The CLI rejects prompts above 2000 characters; leave room for the placeholders and the rehearsal line.
+    assert.ok(profile.prompt.length <= 1500, `the prompt template has ${profile.prompt.length} characters`)
+  })
+}
+
+test('no skill describes a context field for prepare_session', () => {
+  for (const skill of skills) {
+    const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8').replace(/\s+/g, ' ')
+    if (text.includes('prepare_session')) assert.match(text, /no field for context or notes/, `${skill} does not say so`)
+  }
+})

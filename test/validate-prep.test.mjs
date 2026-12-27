@@ -166,6 +166,14 @@ for (const [skill, prep, okLine] of [
   test(`${skill}: a long paragraph in the brief fails`, { skip }, () =>
     fails(prep({ briefExtra: LONG_PARAGRAPH }), /00-acme-.*brief\.md: paragraph over 1500 chars/))
 
+  test(`${skill}: a gap with a sentence to say aloud passes`, { skip }, () =>
+    passes(prep({ problemExtra: '\n\n[confirm: notice period | say: "I\'ll check my contract and send you the date today."]' })))
+
+  for (const gap of ['[confirm: notice period]', '[confirm]', '[confirm: notice period | say: ""]', '[confirm: notice period | say: ask me]']) {
+    test(`${skill}: the gap ${gap} without a sentence to say aloud fails`, { skip }, () =>
+      fails(prep({ problemExtra: `\n\n${gap}` }), /needs a sentence to say aloud/))
+  }
+
   test(`${skill}: an empty brief fails without a traceback`, { skip }, () => {
     const files = prep()
     const brief = Object.keys(files).find((name) => name.startsWith('00-'))
