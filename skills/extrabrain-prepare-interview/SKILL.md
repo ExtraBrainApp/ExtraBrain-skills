@@ -90,26 +90,34 @@ were asked. If research yields little, say so and base the files on the role and
 
 ## Ask what only the user knows
 
-Do this before writing the files. Answers built on a fact the user never gave can only stall: in
-the interview the app has nothing true to say. From the interview map, list the facts the likely
-answers need that only the user knows and their material does not give, such as their own part in
-a project, a real story for a common question their resume does not cover, why they are leaving,
-their notice period, a lesson, or a disagreement. Ask the 5 to 8 most likely to be asked (all of
-them if fewer), most likely first, in one message, each answerable in a sentence or two and
-merging facts that one answer gives. Say that each answer turns a holding line into a real answer.
-Then end your turn and wait for the answers before you write anything. Skip the wait only when
-the user said they cannot answer or are not available.
+Do this before writing the files. Answers built on a fact the user never gave can only stall: in the
+interview the app has nothing true to say. From the interview map, list the facts the likely answers
+need that only the user knows and their material does not give, such as their own part in a project,
+a real story for a common question their resume does not cover, why they are leaving, their notice
+period, a lesson, or a disagreement. Ask the 5 to 8 most likely to be asked (all of them if fewer),
+most likely first, each answerable in a sentence or two and merging facts that one answer gives. In
+an interactive chat, where the user is talking with you and can reply, ask them in one message, say
+that each answer turns a holding line into a real answer, offer to build the files now with holding
+lines if the user replies "go", then end your turn and wait for the answers. Do not wait, and write
+the files right away, when the user asked for a quick preparation or said they cannot answer now, or
+when nobody can reply in this run: a one-shot or scheduled run such as `claude -p`, or a task given
+to you as a worker or subagent.
 
 Write each answer into the files as the user's own fact. A fact still unknown becomes a gap, as
 "Facts only the user knows" in [references/file-formats.md](references/file-formats.md) describes,
-with the closest true fact or a general approach in front of it.
+with the closest true fact or a general approach in front of it where that reference allows one.
 
-The preparation is not finished while one of these questions is open. If the user cannot
-answer now, or does not answer, still write and import the files, so they work in the
-interview, and then say plainly which questions are still open and that answering them finishes
-the preparation. Never call it finished or ready while one is open. When the user answers later,
-write the answer into every file that has the gap, remove the marker, replace those files in
-ExtraBrain, and search for that question again. If the user skips a question, keep its marker.
+The preparation is not finished while one of these questions is open. When you wrote the files
+without the answers, still import them, then report plainly "not finished: <n> open questions", list
+the questions, and offer to write the answers in when the user has them. A question the user chose
+to skip is closed: keep its marker and do not count it as open. Never call the preparation finished
+or ready while one is open.
+
+When the user answers later, write the answer into every file that has the gap, remove the marker,
+replace those files in ExtraBrain as "Import into ExtraBrain" describes, and search for that
+question again. The new copies get new document IDs, so if you prepared a session with the old
+copies, prepare it again with the new IDs as "Set up ExtraBrain for the interview" describes, and
+confirm it.
 
 ## Write the files
 
@@ -401,7 +409,7 @@ terminal text. Use no tables and no nested bullets, and keep it under about 60 l
 answers belong in the files, not in the reply.
 
 ```
-**<Interview prep ready | Interview prep not finished: <n> questions open> · <title>**
+**<Interview prep ready | Interview prep not finished: <n> open questions> · <title>**
 <round type> · <date, if known> · <n> study files · added to ExtraBrain as "<group name>"
 
 AI rules: <"the exact sentence" (URL), or no rule found and where you looked>. <Banned: This setup is for mock interviews only. Quit ExtraBrain before the real interview. | Allowed: any condition | Not found: Ask the recruiter before using ExtraBrain in the interview.>
