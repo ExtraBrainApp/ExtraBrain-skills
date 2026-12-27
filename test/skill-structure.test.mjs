@@ -143,6 +143,7 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
+    assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
   })
 }
 
