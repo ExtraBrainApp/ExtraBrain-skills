@@ -32,6 +32,7 @@ Each topic file:
 - [ ] Every required section for its kind, in order, each `##` heading ending with
       ` - <short topic name>`, and each except Sources with at least 150 characters of content.
 - [ ] The kind-specific checks below.
+- [ ] Every gap is written as `[confirm: <fact> | say: "<sentence>"]`.
 - [ ] No paragraph or list block over 1,500 characters outside fenced code.
 
 Brief and topic files:
@@ -48,8 +49,9 @@ Accuracy and consistency, for each topic file:
       gives the stated result. Each number has one value across sections and files.
 - [ ] Model answers, follow-ups, and walkthroughs agree with each other and with the concepts,
       cases, and cheat sheets they rely on; no file contradicts another.
-- [ ] Stories use only details the user supplied; every gap is marked `[confirm: ...]`, and
-      each story's `Use for` matches the questions that point to it.
+- [ ] Answers and stories use only details the user supplied, and every `say` sentence states a
+      supplied fact or is a holding line; each story's `Use for` matches the questions that
+      point to it.
 - [ ] A `case` with a technical design is internally consistent: every table, field, and status
       the API or flows use is defined in its data model, idempotency keys match the stored
       unique keys, and every uniqueness guarantee is enforceable in the chosen store.
@@ -60,20 +62,52 @@ Brief:
 
 ## Write for live retrieval
 
-During the interview, ExtraBrain retrieves imported documents with keyword search and receives
-about five chunks of roughly 1,600 characters for each answer. So:
+ExtraBrain finds answers in the topic files with keyword search and usually gives its AI about three
+passages of up to 1,200 characters for each question. The brief is not imported. So:
 
 - End each `##` heading with ` - <short topic name>`, for example
   `## Q3. How do you handle a missed deadline? - Delivery stories`, so every chunk names its
   topic.
 - Make each question its own `##` section, so a chunk holds a whole question and its answer.
 - Open each section with one plain sentence that names the interview topic it belongs to. Keep
-  paragraphs and lists under about 1,200 characters, separated by blank lines.
+  paragraphs and lists under about 1,200 characters, separated by blank lines, and put the direct
+  answer first, because a long passage is cut.
 - Use the words an interviewer would say, plus concrete names, numbers, and examples. Generic
   advice is not useful in a live interview.
+- Search counts how often each word appears. Name the company or role where a section needs it,
+  but do not repeat it: a file that keeps saying it pushes better answers down.
 - Write answers the user could say aloud: lead with the direct answer, then the support.
 
+## Facts only the user knows
+
+Never leave a bare `[confirm: ...]`: in the interview it gives the user nothing to say. Write each
+unknown fact as one marker, on its own line after the answer:
+
+```markdown
+[confirm: notice period | say: "I'll check my contract and send you the exact notice period today."]
+```
+
+- A `say` sentence is one of two things. Either it states a fact the user gave or a file cites, or
+  it is an honest holding line, such as "I'd want to check that and come back to you" or "I'd like
+  to give you a proper answer to that. Can we come back to it?". Anything else is an invented
+  fact.
+- Reasons, motives, preferences, opinions, lessons, examples, and other interviews are facts only
+  the user knows. If the user did not state one, use a holding line, and leave it out of the
+  answer around the marker too. A likely or flattering guess is still invented:
+  - Why are you leaving? Not "I'm looking for bigger scope", unless the user wrote that.
+  - Why us? Not "What draws me is your mission".
+  - What did you learn? Not "I'd repeat the shadow mode", even if the shadow mode is in the resume.
+  - Are you interviewing elsewhere? Not "I'm talking to a few companies".
+- A feeling, a denial, and a commitment are facts too. Not "I've enjoyed my time there", "I haven't
+  seen your guidance", or "I'm happy with the advertised range", unless the user said so.
+- It sounds natural aloud, is not an instruction to the user, and does not mention documents.
+- The answer around the marker is complete without it. Never put a marker inside a sentence the user
+  would speak, or in a table.
+- Keep the marker in the same section as the question, so one search result holds both.
+
 ## Interview brief
+
+The plan for the user to read. Do not import it.
 
 ````markdown
 # <Interview title>: Interview brief
@@ -95,8 +129,8 @@ answers. For a subject-only interview, the syllabus or standard the questions dr
 
 ## Preparation plan
 A schedule up to the interview date when known, otherwise by priority. For each file, the points
-to memorise. Then how to use ExtraBrain during the interview: which profile to pin and that the
-group's documents are searched for each answer.
+to memorise. Then the employer's AI rule with its citation, and how to use ExtraBrain: for a rehearsal
+setup, in mock interviews only and closed before the real interview; otherwise, which profile is pinned.
 
 ## Questions to ask them
 At least three numbered, specific questions for the interviewer, each with why it is a good one.
@@ -168,8 +202,8 @@ Checks: at least six numbered items in `Likely questions`.
 
 ## Kind: stories
 
-Behavioral stories built only from the user's real experience. When a detail is unknown, write
-`[confirm: ...]` rather than inventing it, and list those gaps in the response.
+Behavioral stories built only from the user's real experience. When a detail is unknown, never
+invent it: write a gap as described in "Facts only the user knows".
 
 ````markdown
 ## Why it matters - <short>

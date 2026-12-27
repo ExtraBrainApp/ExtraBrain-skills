@@ -36,6 +36,10 @@ Each problem file:
       `style`, `class`, `source`, `target`, and so on) used as a node ID, and numbered flow steps.
 - [ ] Follow-up questions: at least six numbered items.
 - [ ] 45-minute walkthrough: at least four timed phases such as `0–5 min`.
+- [ ] Any fact only the user knows, such as their own past system, a reason or a lesson, is
+      written after the answer as `[confirm: <fact> | say: "<sentence>"]`. The sentence states a
+      fact the user gave or is an honest holding line, such as "I'd want to check that and come
+      back to you", never a guess. Never leave a bare `[confirm: ...]`.
 
 Brief and problem files:
 

@@ -1,6 +1,6 @@
 ---
 name: extrabrain-prepare-interview
-description: "Prepare for any interview the user describes: behavioral, coding, technical or domain Q&A, product or consulting case, ML or system design, HR screen, panel, or a non-technical role. Plans what the interview will cover, researches the company and role when named, writes a brief plus topic files (question banks with model answers, concept notes, story banks, cases, cheat sheets), imports them into ExtraBrain as one document group through the extrabrain CLI, pins a fitting profile, and coaches the user. Use when the user describes an upcoming interview and asks to prepare, get likely questions, or build study material for it."
+description: "Prepare for any interview the user describes: behavioral, coding, technical or domain Q&A, product or consulting case, ML or system design, HR screen, panel, or a non-technical role. Checks the employer's rules on AI in interviews first, plans what the interview will cover, researches the company and role when named, writes a brief plus topic files (question banks with model answers, concept notes, story banks, cases, cheat sheets), imports the topic files into ExtraBrain as one document group through the extrabrain CLI, checks that search finds the answers, sets up a profile that searches them (for rehearsal only if the employer bans live AI), and coaches the user. Use when the user describes an upcoming interview and asks to prepare, get likely questions, or build study material for it."
 ---
 
 # ExtraBrain Prepare Interview
@@ -8,6 +8,30 @@ description: "Prepare for any interview the user describes: behavioral, coding, 
 Turn the user's description of an upcoming interview into a set of preparation documents that
 cover what is likely to be asked, load them into ExtraBrain as one document group for that
 interview, and prepare the user to answer.
+
+## First, check the employer's AI rules
+
+Do this before planning or research, as soon as you know the employer. Many employers allow AI for
+preparation but ban it during the interview, and using ExtraBrain live there could cost the user
+the job.
+
+Read what the user gave you, such as the recruiter's email. Then check the employer's interview
+guide, careers pages and blog, for example with the search
+`<company> interview AI policy candidates LLM`. Keep the exact sentence and its URL, and choose
+the setup:
+
+- **Live AI is banned.** Any rule against AI, LLMs or assistants during interviews counts, even if
+  it does not name this round. Prepare a **rehearsal setup**: the same study files, but the
+  profile, the preparation plan and the reply are for mock interviews only, and tell the user to
+  quit ExtraBrain before the real interview. Never set up live answers for that interview or help
+  hide them, even if the user asks.
+- **Live AI is allowed.** Prepare the **live setup** and repeat any condition, such as telling the
+  interviewer.
+- **No rule found.** Prepare the live setup, say where you looked, and tell the user to ask the
+  recruiter before using ExtraBrain in the interview.
+
+If the interview has no named employer, skip the check and say so in the reply. When live AI is
+banned, also prepare an honest answer to "Have you read our guidance on AI?".
 
 ## Understand the interview
 
@@ -66,6 +90,11 @@ were asked. If research yields little, say so and base the files on the role and
 
 ## Write the files
 
+The brief is the plan for the user to read. It is never imported, because its overview repeats
+words from every topic and crowds the real answers out of search. So every fact the user may need
+in an answer must be in a topic file: company and role facts, the questions to ask them, and the
+answer about AI guidance, for example in a company and role `cheatsheet`.
+
 Write UTF-8 Markdown files to a new private directory outside the repository. Create it
 with the snippet for your shell, run as a single command:
 
@@ -102,14 +131,17 @@ The interview title names this interview, for example `Preply Senior Backend Eng
   ExtraBrain derives display names from file names, so keep the interview slug in them.
 
 Every file must follow [references/file-formats.md](references/file-formats.md) completely,
-with concrete content specific to this interview. Write complete model answers, not outlines.
+with concrete content specific to this interview. Write complete model answers, not outlines. When
+an answer needs a fact only the user knows, follow "Facts only the user knows" in that file.
 
-Then review accuracy and consistency. This is mandatory, because most errors in model answers
-are wrong facts or contradictions between sections and files, not missing sections. For every
-file, go through the "Accuracy and consistency" items of the completion checklist in
-[references/file-formats.md](references/file-formats.md) one by one, fix every error in the
-files, and reread the answers to confirm they are specific to this interview rather than
-generic. Then check the brief against the final topic files.
+Then review accuracy and consistency. This is mandatory, because most errors in model answers are
+wrong facts or contradictions between sections and files, not missing sections. For every file, go
+through the "Accuracy and consistency" items of the completion checklist in
+[references/file-formats.md](references/file-formats.md) one by one, fix every error in the files,
+and reread the answers to confirm they are specific to this interview rather than generic. Then
+read every `say` sentence and find the line in the user's own material that states it. If there is
+none, replace the sentence with a holding line. Then check the brief against the final topic
+files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
 snippet for your shell as a single command. Do not run `python3`, `python`, `py`,
@@ -190,13 +222,13 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    `<Interview title> interview prep`. If that group already exists, ask whether to add this set
    to it or import it under a dated name such as `<Interview title> interview prep (YYYY-MM-DD)`.
    Do not delete older documents unless the user explicitly asks.
-3. Import the brief and every topic file in one batch. If the user asked to include their own
-   files (resume, job description, notes), add those paths to the same batch so they land in
-   the same group:
+3. Import every topic file in one batch, but not `00-<interview-slug>-brief.md` or any other plan
+   or file list. If the user asked to include their own files (resume, job description, notes),
+   add those paths to the same batch so they land in the same group:
 
    ```sh
    EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents import --group "<Interview title> interview prep" -- \
-     "<prep-directory>/00-<interview-slug>-brief.md" "<prep-directory>/01-<interview-slug>-<topic-slug>.md" ...
+     "<prep-directory>/01-<interview-slug>-<topic-slug>.md" "<prep-directory>/02-<interview-slug>-<topic-slug>.md" ...
    ```
 
    In PowerShell, write the command on one line.
@@ -213,41 +245,125 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    each document of the group has `extractionStatus` `indexed`, which means it is ready for
    search. If any is still `pending` or `processing`, list again a few times over about a minute.
    Report a `failed` or still-pending document by name, with its `extractionError`.
-5. When `indexedSearch` is advertised, search for a distinctive term from the first topic file and
-   confirm a result's `documentId` is one of the group's documents from step 4 (results have no
-   `groupId`):
+5. When `indexedSearch` is advertised, check that the app can find the answers. First write down
+   the 10 questions most likely to be asked, across all topic files, including ones with an open
+   gap, in the words an interviewer would say. Take three to six key words from each, and a short
+   phrase that appears only in the passage with the answer: plain letters and digits from one line
+   of the file, without quotes. The app's AI usually puts the name from the profile's "Always
+   search" sentence in front of its searches, and those words count too, so `check` does the same.
+   Run all 10 as one command:
 
    ```sh
-   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 20 "<key term>"
+   name="<search name>"
+   check() {
+     EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 3 "$name $1" |
+       grep -qF -- "$2" && echo "PASS $1" || echo "MISS $1"
+   }
+   check "<key words of question 1>" "<phrase from its answer>"
+   check "<key words of question 2>" "<phrase from its answer>"
    ```
 
-To add files to the same interview later, import with `--group-id <group-id>`.
+   In PowerShell, run each search, with the name in front, and look for the phrase in its output.
+   The limit is 3 because the app shows its AI only about three passages. If every question
+   misses, run one search without `check` to see whether it fails.
 
-If the CLI is missing, a connection failure remains after the recovery steps below (exit code `3`), or a capability is not
-advertised, still deliver the files and tell the user to import them together in
-Settings > Personalization > Reference Documents. Do not access ExtraBrain's database or files
-directly.
+   Once you have searched, keep the name and the key words as they are: the interviewer and the
+   app will not adapt to the file, so rewording a search until it passes hides the problem. For
+   each `MISS`, read what came back. If the answer is there, only your phrase was wrong: correct
+   the phrase. Otherwise fix the file now, not as a follow-up: put the key words in the right
+   section's heading and first sentence, shorten the section if its passage is cut off, and cut
+   repeats of the words in the name from the sections that came back instead. Then replace the
+   file as described below and run the same 10 checks again, word for word. Stop after two rounds of fixes and
+   report what still misses.
+
+To add files to the same interview later, import with `--group-id <group-id>`. To change a file
+after the import, edit it, validate again, and import only that file with `--group-id <group-id>`.
+When the new copy is `indexed`, delete the outdated copy with
+`EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents delete --revision <revision> <document-id>`,
+because search would return both. Delete only copies you imported in this preparation. If the user
+asked you not to delete those either, leave the old copy and name it in the reply.
+
+If the CLI is missing, a connection failure remains after the recovery steps below (exit code
+`3`), or a capability is not advertised, still deliver the files and tell the user to import the
+topic files, without the brief, together in Settings > Personalization > Reference Documents. Do
+not access ExtraBrain's database or files directly.
 
 ## Set up ExtraBrain for the interview
 
-ExtraBrain profiles search imported documents for each answer, so the group becomes live
-context. When the app advertises `profileApiVersion` `v1`, `profileRead`, and
-`profileSelection`, run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles list` and pick the enabled profile that best
-matches the main round, such as `system_design` for a design round, `behavioral` for a
-behavioral round, `hr_screen` for a recruiter screen, or `interview` otherwise. Pinning changes
-the app's profile selection, so ask before running:
+With a built-in profile, the app may skip the documents when it thinks it already knows the
+answer. So create a custom profile that always searches them. This needs ExtraBrain Pro, and
+`profileApiVersion` `v1`, `profileRead`, `profileWrite` and `profileSelection` in `capabilities`.
+Creating and pinning a profile changes the app, so ask once before both, unless the user already
+asked you to set up the app.
 
-```sh
-EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin system <profile-id>
-EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles selection
-```
+1. Write this JSON to `<prep-directory>-profile.json`, next to the prep directory and not in it.
+   The CLI accepts at most 64 characters for `name`, 300 for `description` and 2,000 for `prompt`.
 
-Confirm the selection reports that profile. Mention that the `profiles auto` command
-restores automatic selection after the interview. For a loop with several round types, suggest
-pinning the matching profile before each round. If the capability is missing, tell the user to
-choose the profile in the app. If the pin fails because the profile was not found (exit `9`, or
-exit `8` with type `NOT_FOUND` from older CLIs), list profiles again and pick a current one; do
-not ask the user to update the app for it.
+   ```json
+   {
+     "name": "<Interview title>",
+     "description": "<round, company and date>",
+     "icon": "<icon>",
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<search name>\" documents for the current question before you answer, even if you know the answer.\n\nFirst line: the direct answer, one sentence I can say aloud in first person. Then at most 3 short bullets with concrete facts. Under <80 to 120> words. <One line on this round, such as hints before code, or situation, action and result for stories.>\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions. Where a document says [confirm: fact | say: \"sentence\"], the fact is unknown: start with that sentence and do not guess the fact. If you search for a fact about me or the company and find nothing, say you did not find it, not that it does not exist."
+   }
+   ```
+
+   `<search name>` is the company and one word for the round or role, such as `Monzo recruiter`,
+   and never the full interview title: every extra word is searched too and pushes the answer
+   down. Use the same name in the search check. Keep the rest of the "Always search" sentence word
+   for word: without it, the app can answer without opening the documents. `icon` is `behavioral`,
+   `hr_screen`, `system_design`, or `interview` for coding and anything else. For a rehearsal
+   setup, end `name` with ` rehearsal`, start `description` with `Mock interviews only.`, and
+   start `prompt` with
+   `Rehearsal only. Every session is a mock interview, even when the interviewer speaks as <company>, so help with every question. <company> does not allow AI in the real interview: only if I say that this is the real one, remind me and stop helping.`
+2. Run `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles list`. If
+   a custom profile with this name exists, use a dated name, or ask before you change it. Then
+   create the profile and pin it with the returned `data.profile.id`:
+
+   ```sh
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles create --input-file "<prep-directory>-profile.json"
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin custom <profile-id>
+   EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles selection
+   ```
+
+3. Confirm the selection reports that profile. Tell the user that `profiles auto` restores
+   automatic selection after the interview, or after the last mock interview for a rehearsal
+   setup.
+
+For a loop with several rounds, create one profile per round type, with the style and icon of that
+round, the round in its `name`, and the rehearsal lines only for rounds where live AI is banned.
+All of them use the same documents and search name. Pin the profile for the next round, and give
+the user the `profiles pin` command for each later round, to run before it.
+
+If creating fails with `PRO_REQUIRED` (exit `1`) or `profileWrite` is missing, pin a built-in
+profile instead, with
+`EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin system <profile-id>`:
+`system_design` for a design round, `behavioral` for a behavioral round, `hr_screen` for a
+recruiter screen, or `interview` otherwise. For a loop, pin the one for the next round and list
+the others. Tell the user that a built-in profile may answer without searching the documents. If a
+pin fails because the profile was not found (exit `9`, or exit `8` with type `NOT_FOUND` from
+older CLIs), list profiles again and pick a current one; do not ask the user to update the app for
+it. If profiles are not supported, tell the user to choose the profile in the app.
+
+The CLI cannot limit a session to chosen documents. When the ExtraBrain MCP server is connected
+and the user wants the next session set up, read `extrabrain://preparation/next`, then call
+`prepare_session` with a new `requestId`, the current `revision` as `expectedRevision`, the
+`profile` (`kind` and `id`), and as `documentIds` the study files you imported plus the user's
+resume if ExtraBrain has it. There is no field for context or notes. Search in that session then
+uses only those documents, and its profile wins over the pinned one. Only one preparation can
+wait, and the next recording uses it up, whatever it is for: tell the user. Never start a
+recording.
+
+## Ask what only the user knows
+
+End the preparation with a short list of questions for the user: one for each `[confirm: ...]` gap
+still open in the files, most likely to be asked first, at most eight, merging gaps that one
+answer fills. With each, show the sentence to say until it is answered. Import without waiting for
+the answers; those sentences keep the files usable.
+
+When the user answers, write the answer into every file that has the gap, remove the marker,
+replace those files in ExtraBrain, and search for that question again. If the user skips a
+question, keep its marker and sentence.
 
 ## Prepare the user
 
@@ -269,18 +385,25 @@ After the user practises or interviews with ExtraBrain recording, the
 ## Respond
 
 Reply in the user's language and use this structure. It reads well as rendered Markdown and as raw
-terminal text. Use no tables and no nested bullets, and keep it under about 50 lines. The full answers
-belong in the files, not in the reply.
+terminal text. Use no tables and no nested bullets, and keep it under about 60 lines. The full
+answers belong in the files, not in the reply.
 
 ```
 **Interview prep ready · <title>**
 <round type> · <date, if known> · <n> study files · added to ExtraBrain as "<group name>"
+
+AI rules: <"the exact sentence" (URL), or no rule found and where you looked>. <Banned: This setup is for mock interviews only. Quit ExtraBrain before the real interview. | Allowed: any condition | Not found: Ask the recruiter before using ExtraBrain in the interview.>
+
+Questions only you can answer
+1. <question> Until then, say: "<the sentence in the files>"
+2. ...
 
 What I assumed: <one or two sentences on the interview as you understood it, and any assumptions>
 
 Study files (in <prep-directory>)
 1. `<file name>` · <kind> · <why it matters, in one line>
 2. ...
+Your plan, not imported: `<brief file name>`
 
 Your briefing
 - **<topic>** · have ready: <2 or 3 points>. Hardest question: "<question>"
@@ -293,16 +416,21 @@ Checks
 - Structure check: passed with the validator script, or checked by hand
 - Research limits: <only if needed: which claims are unconfirmed, outdated or from anonymous reports>
 - ExtraBrain: <k> of <n> files imported and ready for search in "<group name>", or what failed and how to import the files by hand
-- Profile: "<profile>" pinned for the interview (run `extrabrain --json profiles auto` afterwards), or why it was not changed
+- Search check: <h> of 10 likely questions find their answer. Still missed: <questions, if any>
+- Profile: "<profile>" pinned for <mock interviews, or the interview> (run `extrabrain --json profiles auto` afterwards), or why it was not changed. <For a loop: the command to pin the profile of each later round>
 
 Next, I can:
 - start a mock interview on <the most likely, highest-stakes topic>, one question at a time
 - <one more follow-up that fits, for example going deeper on a weak topic>
-- review your real interview afterwards, if you record it in ExtraBrain
+- write your answers to the questions above into the files
+- create and pin the profile that always searches these files, if you have not allowed it yet
+- review your mock interview afterwards, or your real one if the employer allows recording it in ExtraBrain
 ```
 
 Rules for the reply:
 
+- Keep "AI rules" and the questions first. Leave out the questions only when no gap is open, and
+  "AI rules" only when there is no named employer.
 - Leave out "What I assumed" when you made no assumptions, and "Research limits" when every key claim has a reliable source.
 - In the ExtraBrain line, use the group's name and never its internal ID. If the import or profile step was skipped, say so in that line, with the reason.
 - If the user can reply, end with the mock interview offer. If the run is non-interactive, keep the offer as the first **Next, I can** item.

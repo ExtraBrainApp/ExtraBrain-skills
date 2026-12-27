@@ -196,6 +196,19 @@ def check_problem(path, company, errors):
 
     check_citations(name, text, errors)
     check_blocks(name, text, errors)
+    check_gaps(name, text, errors)
+
+
+def check_gaps(name, text, errors):
+    """Every open gap needs a sentence the user can say aloud."""
+    prose = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1|\Z)", "", text, flags=re.M | re.S)
+    # `[confirm]` in inline code or before a link target is not a gap; citations may nest in one.
+    gaps = re.findall(r"\[confirm\s*:(?:[^\[\]]|\[[^\]]*\])*\]?|(?<!`)\[confirm\](?![(`])", prose,
+                      flags=re.I)
+    for gap in gaps:
+        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap, flags=re.I):
+            errors.append(f"{name}: gap '{gap[:60]}' needs a sentence to say aloud: "
+                          "[confirm: <fact> | say: \"<sentence>\"]")
 
 
 def check_blocks(name, text, errors):

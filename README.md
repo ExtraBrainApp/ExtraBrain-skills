@@ -80,19 +80,21 @@ Each report opens with the session's title, date and length and says how much of
 
 | Skill | What it does for you |
 | --- | --- |
-| `extrabrain-prepare-interview` | Describe any interview in your own words: behavioral, coding, technical, a case study, a recruiter screen, or a non-technical role. It works out what you are likely to be asked, researches the company and role, writes study files with complete model answers, adds them all to ExtraBrain as one document group for that interview, and then coaches you through them. |
-| `extrabrain-prepare-system-design-interview` | Give it a company name. It researches the company on the web, writes five likely system design questions with complete model answers, adds them to ExtraBrain as a document group, and then coaches you through them. |
+| `extrabrain-prepare-interview` | Describe any interview in your own words: behavioral, coding, technical, a case study, a recruiter screen, or a non-technical role. It first checks whether the employer allows AI in interviews. Then it works out what you are likely to be asked, researches the company and role, writes study files with complete model answers, adds them to ExtraBrain as one document group, checks that ExtraBrain finds the answers, and coaches you through them. It ends with a short list of questions only you can answer. |
+| `extrabrain-prepare-system-design-interview` | Give it a company name. It first checks whether the company allows AI in interviews. Then it researches the company on the web, writes five likely system design questions with complete model answers, adds them to ExtraBrain as a document group, and then coaches you through them. |
 
 ### Manage your reference documents
 
 | Skill | What it does for you |
 | --- | --- |
-| `use-extrabrain` | Lets your assistant add, search, read, export, and delete the reference documents that ExtraBrain uses, and update the command-line tool. |
+| `use-extrabrain` | Lets your assistant add, search, read, export, and delete the reference documents that ExtraBrain uses, and update the command-line tool. If your assistant is connected to ExtraBrain with MCP, it can also set up your next session. |
 
 All skills reply in the same plain layout, so their replies read well in any assistant, including plain terminals. The first line gives the outcome, followed by short bullets and a **Next, I can** list.
 
 ## Good to know
 
+- Some employers do not allow AI during a live interview. If yours does not, the two preparation skills set ExtraBrain up for practice interviews only, and you should close ExtraBrain before the real one.
+- The two preparation skills create a profile for your interview, which needs ExtraBrain Pro. Without Pro, they use a built-in profile.
 - The four meeting skills and the interview review skill need a recent version of the ExtraBrain app that supports reading sessions. If your version does not yet, the assistant tells you what is missing.
 - If something is missing, your assistant says what it is and does not guess.
 
