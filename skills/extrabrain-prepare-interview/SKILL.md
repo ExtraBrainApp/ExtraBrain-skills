@@ -163,8 +163,18 @@ The interview title names this interview, for example `Preply Senior Backend Eng
   its content (`displayName`), and shows the file name next to it in search results.
 
 Every file must follow [references/file-formats.md](references/file-formats.md) completely,
-with concrete content specific to this interview. Write complete model answers, not outlines. When
-an answer needs a fact only the user knows, follow "Facts only the user knows" in that file.
+with concrete content specific to this interview. Write complete model answers, not outlines, and
+cover what the round needs, no padding: a section is as short as its content allows. When an answer
+needs a fact only the user knows, follow "Facts only the user knows" in that file.
+
+A missing fact never becomes a claim in the words to say. Never write that the user lacks experience,
+has not done, used, or worked with something, or never did it, unless the user said so in this
+conversation or their documents say so; leave the gap out of the words and name the missing fact in
+the "Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say
+what the user would, could, or might do, never turn it into something the user already did.
+
+The "Your detail:" line is the last line of a live answer, as the profile below sets it. In the study
+files, the `[confirm: ...]` marker names the missing fact.
 
 Then review accuracy and consistency. This is mandatory, because most errors in model answers are
 wrong facts or contradictions between sections and files, not missing sections. For every file, go
@@ -172,8 +182,9 @@ through the "Accuracy and consistency" items of the completion checklist in
 [references/file-formats.md](references/file-formats.md) one by one, fix every error in the files,
 and reread the answers to confirm they are specific to this interview rather than generic. Then
 read every `say` sentence and find the line in the user's own material that states it. If there is
-none, replace the sentence with a holding line. Then check the brief against the final topic
-files.
+none, replace the sentence with a holding line. Do the same for every sentence that says the user has
+not done something, or did something: without a line that states it, take it out. Then check the brief
+against the final topic files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
 snippet for your shell as a single command. Do not run `python3`, `python`, `py`,
@@ -341,7 +352,7 @@ asked you to set up the app.
      "name": "<Interview title>",
      "description": "<round, company and date>",
      "icon": "<icon>",
-     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<search name>\" documents for the current question before you answer, even if you know the answer.\n\nFirst line: the direct answer, one sentence I can say aloud in first person. Then at most 3 short bullets with concrete facts. Under <80 to 120> words. <One line on this round, such as hints before code, or situation, action and result for stories.>\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway: open with the closest true fact the documents give, or with how I would do it, starting \"I would\" and never told as what I did. Use the say sentence only when the question asks for exactly that fact. My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess: give the say sentence, or an \"I would\" approach only if it helps me answer live. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If you search for a fact about me or the company and find nothing, say so in that line: you did not find it, not that it does not exist."
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<search name>\" documents for the current question before you answer, even if you know the answer.\n\nFirst line: the direct answer, one sentence I can say aloud in first person. Then at most 3 short bullets with concrete facts. Under <80 to 120> words. <One line on this round, such as hints before code, or situation, action and result for stories.>\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway: open with the closest true fact the documents give, or with how I would do it, starting \"I would\". Use the say sentence only when the question asks for exactly that fact. Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence. My reasons, motives and feelings never get a closest fact or a guess: give the say sentence. Never say I lack experience or have not done something unless the documents say so, and never turn what I would or might do into something I did. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If you search for a fact and find nothing, say in that line that you did not find it, not that it does not exist."
    }
    ```
 

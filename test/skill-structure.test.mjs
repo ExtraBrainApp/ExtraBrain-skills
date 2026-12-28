@@ -176,9 +176,41 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
-    assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
+    if (skill === 'extrabrain-prepare-interview') {
+      // Holding lines for opinion, lesson and example questions made live answers stall in the third interview test.
+      assert.ok(prompt.includes('Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence.'))
+      assert.ok(prompt.includes('My reasons, motives and feelings never get a closest fact or a guess'), 'answer-first can fill a motive')
+    } else {
+      assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
+    }
+    assert.ok(prompt.includes('Never say I lack experience or have not done something unless the documents say so'), 'a gap can become a claim')
+    assert.ok(prompt.includes('never turn what I would or might do into something I did'), 'a suggestion can become a past action')
+  })
+
+  test(`${skill}: no text sets a minimum length`, () => {
+    // The validators rejected complete sections of 143 to 149 characters in the third interview test.
+    assert.ok(flat.includes('cover what the round needs, no padding'))
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /at least (\d+|two|three|five|six|eight) (characters|numbered|questions|stories|concrete)/i, `${file} sets a minimum`)
+    }
   })
 }
+
+const GAP_RULE =
+  'A missing fact never becomes a claim in the words to say. Never write that the user lacks experience, has not done, used, or worked with something, ' +
+  'or never did it, unless the user said so in this conversation or their documents say so; leave the gap out of the words and name the missing fact in the ' +
+  '"Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say what the user would, could, or might do, ' +
+  'never turn it into something the user already did.'
+
+test('every skill that prepares a session has the same rule for missing facts', () => {
+  // Skills share no files, so each one carries its own copy, word for word.
+  const preparing = skills.filter((skill) => readFileSync(`skills/${skill}/SKILL.md`, 'utf8').includes('prepare_session'))
+  assert.deepEqual(preparing, ['extrabrain-prepare-interview', 'extrabrain-prepare-system-design-interview', 'use-extrabrain'])
+  for (const skill of preparing) {
+    const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8').replace(/\s+/g, ' ')
+    assert.equal(text.split(GAP_RULE).length - 1, 1, `${skill} does not have the rule once, word for word`)
+  }
+})
 
 test('no skill text has a placeholder that Claude Code replaces with the skill arguments', () => {
   // $0 to $9 and $ARGUMENTS are replaced before the agent reads the text, also inside code blocks.

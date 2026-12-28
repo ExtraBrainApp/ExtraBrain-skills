@@ -101,9 +101,19 @@ clarifying questions, requirements, scale estimation, the API, the data model an
 storage choices, the service architecture with a D2 diagram and request flows, consistency,
 caching, sharding and replication, queues, search, security and rate limiting, monitoring,
 deep dives, trade-offs, follow-up questions with answers, and a timed 45-minute walkthrough.
-Never shorten a case by dropping a section; write all five at the same depth. Each problem
-must state why it fits this company and cite its sources. Present problems as likely practice
+Never drop a section, and treat all five with the same care. In each section, cover what the round
+needs, no padding: a section is as short as its content allows. Each problem must state why it fits
+this company and cite its sources. Present problems as likely practice
 topics, never as confirmed interview questions, unless a cited report shows the company asked it.
+
+A missing fact never becomes a claim in the words to say. Never write that the user lacks experience,
+has not done, used, or worked with something, or never did it, unless the user said so in this
+conversation or their documents say so; leave the gap out of the words and name the missing fact in
+the "Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say
+what the user would, could, or might do, never turn it into something the user already did.
+
+The "Your detail:" line is the last line of a live answer, as the profile below sets it. In the case
+files, the `[confirm: ...]` marker names the missing fact.
 
 Write the files to a new private directory outside the repository, using UTF-8 Markdown.
 Create it with the snippet for your shell, run as a single command:
@@ -153,7 +163,9 @@ contradictions between sections, not missing sections. For every problem file, g
 [references/problem-template.md](references/problem-template.md) one by one, fix every
 contradiction in the files, and reread each API, data model, and architecture section to confirm
 it is specific to this company's product. Then read every `say` sentence and find the line in the
-user's own material that states it. If there is none, replace the sentence with a holding line.
+user's own material that states it. If there is none, replace the sentence with a holding line. Do
+the same for every sentence that says the user has not done something, or did something: without a
+line that states it, take it out.
 Then check the brief against the final case files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
@@ -319,7 +331,7 @@ asked you to set up the app.
      "name": "<Company> system design",
      "description": "<round, company and date>",
      "icon": "system_design",
-     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway: open with the closest true fact the documents give, or with how I would do it, starting \"I would\" and never told as what I did. Use the say sentence only when the question asks for exactly that fact. My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess: give the say sentence, or an \"I would\" approach only if it helps me answer live. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If you search for a fact about me or the company and find nothing, say so in that line: you did not find it, not that it does not exist."
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway: open with the closest true fact the documents give, or with how I would do it, starting \"I would\". Use the say sentence only when the question asks for exactly that fact. My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess: give the say sentence, or an \"I would\" approach only if it helps me answer live. Never say I lack experience or have not done something unless the documents say so, and never turn what I would or might do into something I did. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If you search for a fact and find nothing, say in that line that you did not find it, not that it does not exist."
    }
    ```
 

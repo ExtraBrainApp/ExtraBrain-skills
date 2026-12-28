@@ -1,8 +1,9 @@
 # System Design Problem Template
 
 Every problem file must contain every section below, in this order, with these exact `##`
-heading prefixes. If a section matters little for a problem, still write it: say briefly why it
-is minor and what you would do anyway. Never omit it.
+heading prefixes. Cover what the round needs, no padding: no section, answer or list has a minimum
+length. If a section matters little for a problem, still write it, in one sentence if that is enough.
+Never omit it.
 
 ## Completion checklist
 
@@ -26,7 +27,7 @@ Each problem file:
 
 - [ ] First line `# <Company>: <Problem title>`, followed by a `**Likelihood:**` line.
 - [ ] All 22 `##` sections below, numbered `1.`–`22.` in order, each heading ending with
-      ` - <short problem name>`, and each except Sources with at least 200 characters of content.
+      ` - <short problem name>`, and each with content that covers what the round needs, no padding.
 - [ ] Scale estimation: QPS math with numbers, and storage both raw and replicated.
 - [ ] API design: an endpoint table, HTTP methods (or named RPCs), a fenced example request and
       response, and idempotency for writes.
@@ -34,7 +35,7 @@ Each problem file:
 - [ ] High-level architecture: exactly one fenced `d2` diagram with `direction: down`, every
       edge labelled (`a -> b: action`), no D2 reserved word (`index`, `shape`, `label`,
       `style`, `class`, `source`, `target`, and so on) used as a node ID, and numbered flow steps.
-- [ ] Follow-up questions: at least six numbered items.
+- [ ] Follow-up questions: a numbered list.
 - [ ] 45-minute walkthrough: at least four timed phases such as `0–5 min`.
 - [ ] Any fact only the user knows, such as their own past system, a reason or a lesson, is
       written after the answer as `[confirm: <fact> | say: "<sentence>"]`. The sentence states a
@@ -43,6 +44,8 @@ Each problem file:
       "how did you" gap, give in front of it the closest true fact and a general approach in first
       person that starts "I would" and says how the user would do it, never that they did it. A
       reason, motive, opinion, feeling, lesson or example gets neither, only the holding line.
+- [ ] No answer says that the user lacks experience or has not done something, unless the user or
+      their material says so, and nothing the user would, could or might do is told as done.
 
 Brief and problem files:
 
@@ -99,13 +102,13 @@ at most once per answer, receiving about five chunks of roughly 1,600 characters
 **Likelihood:** <High | Medium | Lower> · **Level:** <level> · **Focus:** <main skills tested>
 
 ## 1. Why this fits <Company> - <short name>
-Two to four sentences tying the problem to a specific product or flow, citing [S#] sources.
+What ties the problem to a specific product or flow, citing [S#] sources.
 
 ## 2. Interview prompt - <short name>
 The prompt as an interviewer would say it, in one short paragraph.
 
 ## 3. Clarifying questions - <short name>
-**Ask first:** five to eight questions covering functional scope, core flows, scale,
+**Ask first:** the questions that change the design, covering functional scope, core flows, scale,
 read/write ratio, growth horizon, existing stack, and the key non-functional constraint.
 **If unanswered, assume:** the bounded assumption for each, labelled as an assumption.
 
@@ -176,7 +179,7 @@ SLOs with targets, key metrics and alerts, dashboards, tracing, graceful degrada
 fallbacks, load shedding, and rollout safety (canary, feature flags).
 
 ## 17. Deep dives - <short name>
-Two or three areas the interviewer is most likely to push on for this company. For each: the
+The areas the interviewer is most likely to push on for this company. For each: the
 problem, two options compared, the choice, and its cost.
 
 ## 18. Bottlenecks, trade-offs and evolution - <short name>
@@ -188,7 +191,7 @@ Constraints particular to <Company>'s market, regulation, product, or known stac
 strong answer apart from a generic one.
 
 ## 20. Follow-up questions - <short name>
-Six to eight likely follow-ups, each with a two- or three-sentence answer.
+The likely follow-ups, numbered, each with a direct answer.
 
 ## 21. 45-minute walkthrough - <short name>
 A timed script of what to say: 0–5 min clarify (§3–4), 5–10 estimation (§5), 10–20 API, data

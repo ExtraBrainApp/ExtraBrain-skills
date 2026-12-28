@@ -123,6 +123,40 @@ const interviewPrep = ({ sources = SOURCE_LISTS.bracket, problemExtra = '', brie
   return files
 }
 
+// One file per kind with a single item in every list, so nothing pads a round that needs no more.
+const SMALL_KINDS = {
+  questions: { 'Q1. Why us?': '**Model answer:** Your ledger work.', 'Common mistakes': 'Rambling.' },
+  stories: {
+    'Competency map': '| Competency | Story |\n|---|---|\n| Ownership | 1 |',
+    'Story 1. Ledger': '**Situation:** a. **Action:** b. **Result:** c.',
+    'Likely questions': '1. A hard project? Story 1.'
+  },
+  case: {
+    Prompt: 'Design a ledger.', 'Clarifying questions': 'Scale?', Approach: 'Simple first.', 'Model answer': 'Two tables.',
+    'Trade-offs and alternatives': 'One store.', 'Follow-ups': '1. Failover? A replica.', 'Timed walkthrough': '0-5 a, 5-20 b, 20-45 c.'
+  }
+}
+const smallTopic = (n, kind, drop) =>
+  [`# Acme backend: Small ${n}`, `**Kind:** ${kind}`, '## Why it matters - Small\nThey ask it.']
+    .concat(Object.entries(SMALL_KINDS[kind]).map(([title, body]) => `## ${title} - Small\n${title === drop ? 'Prose only.' : body}`))
+    .concat('## Sources - Small\nUser-provided material')
+    .join('\n\n') + '\n'
+const smallPrep = (drop) => {
+  const files = { '00-acme-brief.md': interviewBrief(SOURCE_LISTS.bracket) }
+  Object.keys(SMALL_KINDS).forEach((kind, i) => (files[`0${i + 1}-acme-${kind}.md`] = smallTopic(i + 1, kind, drop)))
+  return files
+}
+
+test(`${INTERVIEW}: one question, one story and one follow-up are enough`, { skip }, () => {
+  const result = validate(INTERVIEW, smallPrep())
+  assert.equal(result.stdout, 'OK: Acme backend brief and 3 topic files are complete\n')
+})
+
+for (const list of ['Likely questions', 'Follow-ups']) {
+  test(`${INTERVIEW}: ${list} without a numbered list fails`, { skip }, () =>
+    assert.match(validate(INTERVIEW, smallPrep(list)).stdout, new RegExp(`${list} needs numbered items`)))
+}
+
 // --- shared cases -------------------------------------------------------------------------------
 
 const LONG_PARAGRAPH = `\n\n${'A sentence that runs on without a break. '.repeat(40)}`
@@ -162,6 +196,19 @@ for (const [skill, prep, okLine] of [
 
   test(`${skill}: an unlisted source in a grouped citation fails`, { skip }, () =>
     fails(prep({ problemExtra: ' Two claims [S1, S7].' }), /\[S7\] is cited but not listed in Sources/))
+
+  test(`${skill}: short sections pass, because there is no minimum length`, { skip }, () => {
+    const files = prep()
+    for (const name of Object.keys(files)) files[name] = files[name].replaceAll(filler(), 'One plain sentence [S1].')
+    passes(files)
+  })
+
+  test(`${skill}: an empty section fails`, { skip }, () => {
+    const files = prep()
+    const [name] = Object.keys(files).filter((file) => file.startsWith('01-'))
+    files[name] = files[name].replace(/^(## (?:1\. )?Why .*\n)[\s\S]*?(?=^## )/m, '$1\n')
+    fails(files, /section 'Why .*' is empty/)
+  })
 
   test(`${skill}: a long paragraph in the brief fails`, { skip }, () =>
     fails(prep({ briefExtra: LONG_PARAGRAPH }), /00-acme-.*brief\.md: paragraph over 1500 chars/))
