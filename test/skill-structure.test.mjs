@@ -179,13 +179,9 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
-    if (skill === 'extrabrain-prepare-interview') {
-      // Holding lines for opinion, lesson and example questions made live answers stall in the third interview test.
-      assert.ok(prompt.includes('Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence.'))
-      assert.ok(prompt.includes('My reasons, motives and feelings never get a closest fact or a guess'), 'answer-first can fill a motive')
-    } else {
-      assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
-    }
+    // Holding lines for opinion, lesson and example questions made live answers stall in the third interview test.
+    assert.ok(prompt.includes('Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence.'))
+    assert.ok(prompt.includes('My reasons, motives and feelings never get a closest fact or a guess'), 'answer-first can fill a motive')
     assert.ok(prompt.includes('Never say or hint that I lack experience or have not done something unless the documents say so'), 'a gap can become a claim')
     assert.ok(prompt.includes('never turn what I would or might do into something I do or did'), 'a suggestion can become a past action')
   })

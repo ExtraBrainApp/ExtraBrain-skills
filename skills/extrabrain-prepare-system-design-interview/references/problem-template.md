@@ -42,8 +42,11 @@ Each problem file:
       fact the user gave or a file cites, or is an honest holding line, such as "I'd want to check
       that and come back to you", never a guess. Never leave a bare `[confirm: ...]`. For a
       "how did you" gap, give in front of it the closest true fact and a general approach in first
-      person that starts "I would" and says how the user would do it, never that they did it. A
-      reason, motive, opinion, feeling, lesson or example gets neither, only the holding line.
+      person that starts "I would" and says how the user would do it, never that they did it. An
+      opinion, lesson or example question gets a direct answer from the user's material, with one
+      specific example when the material has one; say a view or lesson the user did not state as what
+      they would do, never as "I learned" or "I believe". A reason, motive or feeling gets neither,
+      only the holding line.
 - [ ] No answer says that the user lacks experience or has not done something, unless the user or
       their material says so, and nothing the user would, could or might do is told as done. A soft
       form is still a claim: not "that's not on my CV", "not yet", or "I haven't started one".
