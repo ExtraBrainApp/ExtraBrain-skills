@@ -60,21 +60,30 @@ problems on the company's product category, labelled as such.
 
 ## Ask what only the user knows
 
-Do this before writing the problems. Answers built on a fact the user never gave can only stall: in
-the interview the app has nothing true to say. List the facts the likely questions need that only
-the user knows, such as a similar system they built or ran, their part in it and its numbers, the
-stores and tools they have used in production, or the failure they learned most from. Ask the 5 to 8
-most likely to be asked (all of them if fewer), most likely first, each answerable in a sentence or
-two and merging facts that one answer gives. In an interactive chat, where the user is talking with
-you and can reply, ask them in one message, say that each answer turns a holding line into a real
-answer, offer to build the files now with holding lines if the user replies "go", then end your turn
-and wait for the answers. Do not wait, and write the files right away, when the user asked for a
-quick preparation or said they cannot answer now, or when nobody can reply in this run: a one-shot
-or scheduled run such as `claude -p`, or a task given to you as a worker or subagent.
+Answers built on a fact the user never gave can only stall: in the interview the app has nothing true
+to say. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
+create the preparation directory and do not write any file, not even the brief, a draft or notes.
 
-Write each answer into the problems as the user's own fact. A fact still unknown becomes a gap, as
-[references/problem-template.md](references/problem-template.md) describes, with the closest true
-fact or a general approach in front of it where that reference allows one.
+1. **List the missing facts.** List the facts the likely questions need that only the user knows, such
+   as a similar system they built or ran, their part in it and its numbers, the stores and tools they
+   have used in production, or the failure they learned most from. Pick the 5 to 8 most likely to be
+   asked (all of them if fewer), most likely first, each answerable in a sentence or two and merging
+   facts that one answer gives. If nothing is missing, say so in one line and go on to "Write five
+   problems".
+2. **Ask, then stop.** In an interactive chat, where the user is talking with you and can reply, ask
+   them in one message, say that each answer turns a holding line into a real answer, and offer to
+   build the files now with holding lines if the user replies "go". Then end your turn and wait. "I can
+   reply if you need something" means the user can reply, so ask, even if they also told you to make
+   sensible decisions.
+
+   **Exception, when you do not wait.** Write the files right away when the user asked for a quick
+   preparation or said they cannot answer now, or when nobody can reply in this run: a one-shot or
+   scheduled run such as `claude -p`, or a task given to you as a worker or subagent. Then step 3 leaves
+   the facts as gaps, and the reply says "not finished: <n> open questions". A long or detailed request
+   is not a reason to skip the question.
+3. **Use the answers.** Write each answer into the problems as the user's own fact. A fact still unknown
+   becomes a gap, as [references/problem-template.md](references/problem-template.md) describes, with
+   the closest true fact or a general approach in front of it where that reference allows one.
 
 The preparation is not finished while one of these questions is open. When you wrote the files
 without the answers, still import them, then report plainly "not finished: <n> open questions", list
@@ -89,6 +98,9 @@ copies, prepare it again with the new IDs as "Set up ExtraBrain for the intervie
 confirm it.
 
 ## Write five problems
+
+In a chat, start only when step 2 of "Ask what only the user knows" is done: the user answered, replied
+"go", or nothing was missing.
 
 Choose five distinct problems that map to different parts of the company's product and stress
 different design skills, such as consistency and concurrency, real-time delivery, search and

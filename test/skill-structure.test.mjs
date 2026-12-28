@@ -119,7 +119,7 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const ask = headings.indexOf('Ask what only the user knows')
     const write = headings.findIndex((heading) => heading.startsWith('Write '))
     assert.ok(ask >= 0 && ask < write, 'the user is not asked before the files are written')
-    assert.ok(flat.includes('Ask the 5 to 8 most likely to be asked'))
+    assert.ok(flat.includes('Pick the 5 to 8 most likely to be asked'))
     assert.ok(flat.includes('The preparation is not finished while one of these questions is open.'))
     assert.ok(flat.includes('Never call the preparation finished or ready while one is open.'))
     // Waiting only in an interactive chat: claude -p, workers and quick preps must still get files.
@@ -128,6 +128,17 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(flat.includes('a one-shot or scheduled run such as `claude -p`, or a task given to you as a worker or subagent'), 'a one-shot run waits')
     assert.ok(flat.includes('prepare it again with the new IDs'), 'replaced documents leave the prepared session behind')
     assert.match(flat, /prep not finished: <n> open questions/)
+  })
+
+  test(`${skill}: asking is a numbered step that stops a chat before any file is written`, () => {
+    // As advice, 2 of 5 rounds in the third interview test wrote every file first and asked at the end.
+    const section = text.match(/^## Ask what only the user knows\n([\s\S]*?)(?=^## )/m)[1]
+    assert.deepEqual([...section.matchAll(/^(\d)\. \*\*(.+?)\*\*/gm)].map((match) => match.slice(1)), [
+      ['1', 'List the missing facts.'], ['2', 'Ask, then stop.'], ['3', 'Use the answers.']])
+    assert.ok(flat.includes('Step 2 is a hard stop in a chat, not advice'))
+    assert.ok(flat.includes('do not create the preparation directory and do not write any file'))
+    assert.ok(flat.includes('Then end your turn and wait.'))
+    assert.ok(flat.includes('In a chat, start only when step 2 of "Ask what only the user knows" is done'), 'writing does not check the step')
   })
 
   test(`${skill}: the brief is never imported`, () => {

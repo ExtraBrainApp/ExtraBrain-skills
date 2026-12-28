@@ -90,22 +90,31 @@ were asked. If research yields little, say so and base the files on the role and
 
 ## Ask what only the user knows
 
-Do this before writing the files. Answers built on a fact the user never gave can only stall: in the
-interview the app has nothing true to say. From the interview map, list the facts the likely answers
-need that only the user knows and their material does not give, such as their own part in a project,
-a real story for a common question their resume does not cover, why they are leaving, their notice
-period, a lesson, or a disagreement. Ask the 5 to 8 most likely to be asked (all of them if fewer),
-most likely first, each answerable in a sentence or two and merging facts that one answer gives. In
-an interactive chat, where the user is talking with you and can reply, ask them in one message, say
-that each answer turns a holding line into a real answer, offer to build the files now with holding
-lines if the user replies "go", then end your turn and wait for the answers. Do not wait, and write
-the files right away, when the user asked for a quick preparation or said they cannot answer now, or
-when nobody can reply in this run: a one-shot or scheduled run such as `claude -p`, or a task given
-to you as a worker or subagent.
+Answers built on a fact the user never gave can only stall: in the interview the app has nothing true
+to say. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
+create the preparation directory and do not write any file, not even the brief, a draft or notes.
 
-Write each answer into the files as the user's own fact. A fact still unknown becomes a gap, as
-"Facts only the user knows" in [references/file-formats.md](references/file-formats.md) describes,
-with the closest true fact or a general approach in front of it where that reference allows one.
+1. **List the missing facts.** From the interview map, list the facts the likely answers need that only
+   the user knows and their material does not give, such as their own part in a project, a real story
+   for a common question their resume does not cover, why they are leaving, their notice period, a
+   lesson, or a disagreement. Pick the 5 to 8 most likely to be asked (all of them if fewer), most
+   likely first, each answerable in a sentence or two and merging facts that one answer gives. If
+   nothing is missing, say so in one line and go on to "Write the files".
+2. **Ask, then stop.** In an interactive chat, where the user is talking with you and can reply, ask
+   them in one message, say that each answer turns a holding line into a real answer, and offer to
+   build the files now with holding lines if the user replies "go". Then end your turn and wait. "I can
+   reply if you need something" means the user can reply, so ask, even if they also told you to make
+   sensible decisions.
+
+   **Exception, when you do not wait.** Write the files right away when the user asked for a quick
+   preparation or said they cannot answer now, or when nobody can reply in this run: a one-shot or
+   scheduled run such as `claude -p`, or a task given to you as a worker or subagent. Then step 3 leaves
+   the facts as gaps, and the reply says "not finished: <n> open questions". A long or detailed request
+   is not a reason to skip the question.
+3. **Use the answers.** Write each answer into the files as the user's own fact. A fact still unknown
+   becomes a gap, as "Facts only the user knows" in
+   [references/file-formats.md](references/file-formats.md) describes, with the closest true fact or a
+   general approach in front of it where that reference allows one.
 
 The preparation is not finished while one of these questions is open. When you wrote the files
 without the answers, still import them, then report plainly "not finished: <n> open questions", list
@@ -120,6 +129,9 @@ copies, prepare it again with the new IDs as "Set up ExtraBrain for the intervie
 confirm it.
 
 ## Write the files
+
+In a chat, start only when step 2 of "Ask what only the user knows" is done: the user answered, replied
+"go", or nothing was missing.
 
 The brief is the plan for the user to read. It is never imported, because its overview repeats
 words from every topic and crowds the real answers out of search. So every fact the user may need
