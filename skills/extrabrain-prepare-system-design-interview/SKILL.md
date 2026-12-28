@@ -125,7 +125,7 @@ the "Your detail:" line. Keep a suggestion as a suggestion: when the documents o
 what the user would, could, or might do, never turn it into something the user already did.
 
 Every case needs a short load estimate the user can say out loud: users, requests per second and
-storage, in three to five spoken sentences with round numbers. Say where each number comes from in the
+storage, in at most five spoken sentences with round numbers. Say where each number comes from in the
 same sentence, such as "Monzo says it has 10 million customers [S2]" or "I'll assume two payments a
 day each". It is the `**Say aloud:**` paragraph that opens `Scale estimation`, before the full math, and
 its numbers match the math.

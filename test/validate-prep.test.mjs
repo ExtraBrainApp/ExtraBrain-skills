@@ -69,7 +69,7 @@ const PROBLEM_SECTIONS = {
 
 const problemFile = (n, sources, extra = '') => {
   const sections = Object.entries(PROBLEM_SECTIONS).map(
-    ([title, body], i) => `## ${i + 1}. ${title} - Streaks ${n}\n${filler()}\n\n${body}${i === 0 ? extra : ''}\n`
+    ([title, body], i) => `## ${i + 1}. ${title} - Streaks ${n}\n${title === 'Scale estimation' ? `${body}\n\n${filler()}` : `${filler()}\n\n${body}`}${i === 0 ? extra : ''}\n`
   )
   sections.push(`## 22. Sources - Streaks ${n}\n${sources}\n`)
   return `# Acme: Streaks ${n}\n\n**Likelihood:** High\n\n${sections.join('\n')}`
@@ -103,12 +103,24 @@ const withEstimate = (from, to) => {
 }
 
 for (const [label, from, to, problem] of [
-  ['no spoken estimate', '**Say aloud:**', '', /needs a '\*\*Say aloud:\*\*' load estimate/],
+  ['no spoken estimate', '**Say aloud:**', '', /must open with a '\*\*Say aloud:\*\*' load estimate/],
   ['no requests per second', 'about 230 a second', 'quite a lot', /load estimate needs requests per second/],
   ['no storage', 'and 1 KB per write, so 20 GB a day', 'and small writes', /load estimate needs storage/],
+  ['a second region instead of a rate', 'about 230 a second', 'and a second region', /load estimate needs requests per second/],
+  ['a storage unit without a number', 'and 1 KB per write, so 20 GB a day', 'and some GB', /load estimate needs storage/],
+  ['a paragraph in front of it', '**Say aloud:**', 'The math comes first.\n\n**Say aloud:**', /must open with a/],
   ['no source or assumption', "[S1]. I'll assume two", '. Two', /must say where its numbers come from/]
 ]) {
   test(`${SYSTEM_DESIGN}: a load estimate with ${label} fails`, { skip }, () => assert.match(withEstimate(from, to), problem))
+}
+
+for (const [label, from, to] of [
+  ['storage without a space', 'so 20 GB a day', 'so 20GB a day'],
+  ['a blank line after the label', '**Say aloud:** ', '**Say aloud:**\n\n'],
+  ['a rate named before its number', 'about 230 a second', 'so QPS is about 230'],
+  ['storage in words', '1 KB per write, so 20 GB a day', '1 kilobyte per write, so 20 gigabytes a day']
+]) {
+  test(`${SYSTEM_DESIGN}: a load estimate with ${label} passes`, { skip }, () => assert.match(withEstimate(from, to), /^OK:/))
 }
 
 // --- extrabrain-prepare-interview ---------------------------------------------------------------

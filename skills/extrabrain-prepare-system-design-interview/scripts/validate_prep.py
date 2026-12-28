@@ -52,6 +52,14 @@ D2_RESERVED = {
     "direction", "constraint", "class", "classes", "vars", "source", "target", "src", "dst",
 }
 
+# A number and its unit in the same sentence, such as "about 1,200 writes a second", "QPS of 230" or
+# "20GB". "A second region" is not a rate.
+SPOKEN_RATE = (r"\d[^.;!?]{0,50}?(?:(?<![a-z])[QRT]PS\b|/s(?:ec)?\b"
+               r"|\b(?:per|every|each)\s+sec(?:ond)?\b"
+               r"|(?<!\band )(?<!\bin )(?<!\bwith )(?<!\bplus )\ba\s+second\b)"
+               r"|\b(?:[QRT]PS|per\s+second)\b[^.;!?\d]{0,30}\d")
+SPOKEN_STORAGE = r"\d\s*(?:[a-z]+\s+)?(?:[KMGTP]i?B|(?:kilo|mega|giga|tera|peta)bytes?)\b"
+
 MAX_BLOCK_CHARS = 1500
 MAX_FILE_BYTES = 10 * 1024 * 1024
 
@@ -143,15 +151,15 @@ def check_problem(path, company, errors):
     check_empty_sections(name, sections, errors)
 
     scale = section_body(sections, "Scale estimation")
-    spoken = re.search(r"\*\*Say aloud:?\*\*:?(.*?)(?=\n\s*\n|\Z)", scale, flags=re.S)
+    spoken = re.match(r"\s*\*\*Say aloud:?\*\*:?\s*(.*?)(?=\n\s*\n|\Z)", scale, flags=re.S)
     if not spoken:
-        errors.append(f"{name}: Scale estimation needs a '**Say aloud:**' load estimate")
+        errors.append(f"{name}: Scale estimation must open with a '**Say aloud:**' load estimate")
     else:
         estimate = spoken.group(1)
-        for part, pattern in (("requests per second", r"QPS|RPS|/s\b|(per|a|every|each) second"),
-                              ("storage", r"\b[KMGTP]i?B\b|(kilo|mega|giga|tera|peta)bytes?")):
+        for part, pattern in (("requests per second", SPOKEN_RATE), ("storage", SPOKEN_STORAGE)):
             if not re.search(pattern, estimate, flags=re.I):
-                errors.append(f"{name}: the '**Say aloud:**' load estimate needs {part}")
+                errors.append(f"{name}: the '**Say aloud:**' load estimate needs {part}, "
+                              "with a number")
         if not re.search(r"\[S\d+|assum", estimate, flags=re.I):
             errors.append(f"{name}: the '**Say aloud:**' load estimate must say where its numbers "
                           "come from: a source [S#] or an assumption")

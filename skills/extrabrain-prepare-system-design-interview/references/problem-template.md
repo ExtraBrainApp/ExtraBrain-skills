@@ -125,7 +125,7 @@ read/write ratio, growth horizon, existing stack, and the key non-functional con
   durability, privacy, and compliance.
 
 ## 5. Scale estimation - <short name>
-**Say aloud:** the load estimate as the user would speak it, in three to five sentences with round
+**Say aloud:** the load estimate as the user would speak it, in at most five sentences with round
 numbers: users, requests per second (average and peak), and storage. Say in the same sentence where
 each number comes from: a source with [S#], or "I'll assume". For example: "Monzo says it has 10
 million customers [S2]. I'll assume each makes two payments a day, so 20 million payments, about 230 a
