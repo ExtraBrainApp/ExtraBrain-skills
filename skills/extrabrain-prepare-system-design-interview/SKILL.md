@@ -124,6 +124,12 @@ conversation or their documents say so; leave the gap out of the words and name 
 the "Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say
 what the user would, could, or might do, never turn it into something the user already did.
 
+Every case needs a short load estimate the user can say out loud: users, requests per second and
+storage, in three to five spoken sentences with round numbers. Say where each number comes from in the
+same sentence, such as "Monzo says it has 10 million customers [S2]" or "I'll assume two payments a
+day each". It is the `**Say aloud:**` paragraph that opens `Scale estimation`, before the full math, and
+its numbers match the math.
+
 The "Your detail:" line is the last line of a live answer, as the profile below sets it. In the case
 files, the `[confirm: ...]` marker names the missing fact.
 
@@ -354,7 +360,7 @@ asked you to set up the app.
      "name": "<Company> system design",
      "description": "<round, company and date>",
      "icon": "system_design",
-     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway, also to \"Have you run X?\": open with the closest true fact the documents give, or if none, with how I would do it, starting \"I would\". Use the say sentence only when you have nothing else true to say, never as an extra line. Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence. My reasons, motives and feelings never get a closest fact or a guess: give the say sentence. Never say or hint that I lack experience or have not done something unless the documents say so, and never turn what I would or might do into something I do or did. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If a search for a fact finds nothing, say in that line that you did not find it."
+     "prompt": "You help me, <name>, in <round> for <role> at <company>.\n\nAlways search the imported \"<Company> system design\" documents for the current question before you answer, even if you know the answer.\n\nAnswer only the current phase: scope, numbers, API, data model, architecture or a deep dive. First line: what to say now, one sentence in first person. Then at most 4 short bullets: choice, why, trade-off, failure case. Under 120 words. For numbers: users, requests per second, storage, each with a source or \"I'll assume\". Write a schema, API or diagram only when asked.\n\nFacts about me come only from the documents and what I told ExtraBrain about myself. Never invent experience, numbers or opinions, and never guess. Where a document says [confirm: fact | say: \"sentence\"], that fact is unknown, but answer first anyway, also to \"Have you run X?\": open with the closest true fact the documents give, or if none, with how I would do it, starting \"I would\". Use the say sentence only when you have nothing else true to say, never as an extra line. Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence. My reasons, motives and feelings never get a closest fact or a guess: give the say sentence. Never say or hint that I lack experience or have not done something unless the documents say so, and never turn what I would or might do into something I do or did. Every line I say is in first person. Do not list what is missing. If I must supply something, end with one short line: \"Your detail: ...\". If a search for a fact finds nothing, say in that line that you did not find it."
    }
    ```
 
@@ -459,6 +465,7 @@ Your plan, not imported: `<brief file name>`
 
 Your briefing
 - **<problem>** · <one-sentence design summary>
+  Load estimate: <users, peak requests per second, storage, and which numbers are assumed>
   Core API: <main calls>. Tables: <main tables and their keys>. Hardest deep dive: <topic>
 
 Practice plan

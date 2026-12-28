@@ -143,6 +143,18 @@ def check_problem(path, company, errors):
     check_empty_sections(name, sections, errors)
 
     scale = section_body(sections, "Scale estimation")
+    spoken = re.search(r"\*\*Say aloud:?\*\*:?(.*?)(?=\n\s*\n|\Z)", scale, flags=re.S)
+    if not spoken:
+        errors.append(f"{name}: Scale estimation needs a '**Say aloud:**' load estimate")
+    else:
+        estimate = spoken.group(1)
+        for part, pattern in (("requests per second", r"QPS|RPS|/s\b|(per|a|every|each) second"),
+                              ("storage", r"\b[KMGTP]i?B\b|(kilo|mega|giga|tera|peta)bytes?")):
+            if not re.search(pattern, estimate, flags=re.I):
+                errors.append(f"{name}: the '**Say aloud:**' load estimate needs {part}")
+        if not re.search(r"\[S\d+|assum", estimate, flags=re.I):
+            errors.append(f"{name}: the '**Say aloud:**' load estimate must say where its numbers "
+                          "come from: a source [S#] or an assumption")
     if not re.search(r"QPS|/s\b|per second", scale, flags=re.I) or not re.search(r"\d", scale):
         errors.append(f"{name}: Scale estimation needs QPS math with numbers")
     if not re.search(r"replicat", scale, flags=re.I):
