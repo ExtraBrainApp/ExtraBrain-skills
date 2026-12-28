@@ -163,8 +163,11 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const profile = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.deepEqual(Object.keys(profile), ['name', 'description', 'icon', 'prompt'])
     assert.ok(profile.prompt.includes('documents for the current question before you answer, even if you know the answer.'))
-    // The CLI rejects prompts above 2000 characters; leave room for the placeholders and the rehearsal line.
-    assert.ok(profile.prompt.length <= 1500, `the prompt template has ${profile.prompt.length} characters`)
+    // The CLI rejects prompts above 2000 characters; the rehearsal line goes in front, and the placeholders grow.
+    const rehearsal = flat.match(/`(Rehearsal only\. [^`]*)`/)?.[1]
+    assert.ok(rehearsal, 'no rehearsal line')
+    const length = rehearsal.length + profile.prompt.length
+    assert.ok(length <= 1925, `the prompt template has ${length} characters with the rehearsal line`)
   })
 
   test(`${skill}: the profile answers first and keeps notes to the user in one last line`, () => {
@@ -172,7 +175,7 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const { prompt } = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.doesNotMatch(prompt, /start with that sentence/i)
     assert.ok(prompt.includes('answer first anyway'), 'the profile does not answer before the say sentence')
-    assert.ok(prompt.includes('Use the say sentence only when the question asks for exactly that fact.'))
+    assert.ok(prompt.includes('Use the say sentence only when the question asks for exactly that fact and you have nothing else true to say, never as an extra line.'))
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
@@ -183,8 +186,8 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     } else {
       assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
     }
-    assert.ok(prompt.includes('Never say I lack experience or have not done something unless the documents say so'), 'a gap can become a claim')
-    assert.ok(prompt.includes('never turn what I would or might do into something I did'), 'a suggestion can become a past action')
+    assert.ok(prompt.includes('Never say or hint that I lack experience or have not done something unless the documents say so'), 'a gap can become a claim')
+    assert.ok(prompt.includes('never turn what I would or might do into something I do or did'), 'a suggestion can become a past action')
   })
 
   test(`${skill}: no text sets a minimum length`, () => {

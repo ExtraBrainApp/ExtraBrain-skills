@@ -123,9 +123,10 @@ unknown fact as one marker, on its own line after the answer:
   switch:
   - What did you learn from that project? "I'd run the new ledger next to the old one again before
     switching. On the payouts ledger we did that for five weeks and switched with no downtime."
-  - Tell me about a time you disagreed with someone, with nothing in the material: no invented
-    disagreement and no "I haven't had one". Say how the user would handle it, starting "I would",
-    then the marker.
+  - Tell me about a disagreement, or a mistake you made, with nothing in the material: no invented
+    one and no "I haven't had one". Say how the user would handle one, such as "I would say so early,
+    fix the impact first, then change the step that let it happen", then the marker. Never write
+    advice on how to pick or tell an example: it is not something to say aloud.
 - Reasons, motives and feelings get no closest fact and no general approach, as above: only the
   holding line.
 - Keep the marker in the same section as the question, so one search result holds both.
