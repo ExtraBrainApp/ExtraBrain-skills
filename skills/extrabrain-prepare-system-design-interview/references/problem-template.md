@@ -45,7 +45,8 @@ Each problem file:
       person that starts "I would" and says how the user would do it, never that they did it. A
       reason, motive, opinion, feeling, lesson or example gets neither, only the holding line.
 - [ ] No answer says that the user lacks experience or has not done something, unless the user or
-      their material says so, and nothing the user would, could or might do is told as done.
+      their material says so, and nothing the user would, could or might do is told as done. A soft
+      form is still a claim: not "that's not on my CV", "not yet", or "I haven't started one".
 
 Brief and problem files:
 

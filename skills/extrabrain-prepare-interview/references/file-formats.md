@@ -104,7 +104,11 @@ unknown fact as one marker, on its own line after the answer:
   - Why us? Not "What draws me is your mission".
   - Are you interviewing elsewhere? Not "I'm talking to a few companies".
 - A feeling, a denial, and a commitment are facts too. Not "I've enjoyed my time there", "I haven't
-  seen your guidance", or "I'm happy with the advertised range", unless the user said so.
+  seen your guidance", or "I'm happy with the advertised range", unless the user said so. For missing
+  experience, a soft form is still a claim: not "that's not on my CV", "not yet", or "I haven't started
+  one". Open with the closest true fact instead.
+- A `say` sentence does not hint at an unknown fact either: not "the rota I was on" when nobody said
+  there was one.
 - It sounds natural aloud, is not an instruction to the user, and does not mention documents.
 - The answer around the marker is complete without it. Never put a marker inside a sentence the user
   would speak, or in a table.
@@ -239,7 +243,10 @@ A table mapping each competency to the story that best evidences it.
 **Use for:** the questions this story answers.
 
 ## Story 2. ... - <short>
-(one section for each real story worth telling in this round; never stretch or split one to have more)
+(one section for each real story worth telling in this round; never stretch or split one to have more.
+A likely question with no real story is not a story: never write an empty one. Give it its own
+`## Q<n>.` section with `Model answer`, here or in a questions file, as "Facts only the user knows"
+describes)
 
 ## Likely questions - <short>
 The likely behavioral questions, numbered, each naming the story to use and the angle to stress.
