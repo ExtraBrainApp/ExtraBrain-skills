@@ -175,7 +175,10 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const { prompt } = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.doesNotMatch(prompt, /start with that sentence/i)
     assert.ok(prompt.includes('answer first anyway'), 'the profile does not answer before the say sentence')
-    assert.ok(prompt.includes('Use the say sentence only when the question asks for exactly that fact and you have nothing else true to say, never as an extra line.'))
+    // "Have you run Cassandra?" asks for exactly the missing fact, so in a design round that condition brought the holding line back.
+    const only = skill === 'extrabrain-prepare-system-design-interview' ? '' : 'the question asks for exactly that fact and '
+    assert.ok(prompt.includes(`Use the say sentence only when ${only}you have nothing else true to say, never as an extra line.`))
+    if (!only) assert.ok(prompt.includes('answer first anyway, also to "Have you run X?": open with the closest true fact the documents give, or if none, with how I would do it'))
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
