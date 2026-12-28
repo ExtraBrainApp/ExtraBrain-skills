@@ -60,8 +60,8 @@ problems on the company's product category, labelled as such.
 
 ## Ask what only the user knows
 
-Answers built on a fact the user never gave can only stall: in the interview the app has nothing true
-to say. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
+When an answer needs a fact the user never gave, the app can only give a holding line or a general
+answer in the interview. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
 create the preparation directory and do not write any file, not even the brief, a draft or notes.
 
 1. **List the missing facts.** List the facts the likely questions need that only the user knows, such
@@ -71,8 +71,8 @@ create the preparation directory and do not write any file, not even the brief, 
    facts that one answer gives. If nothing is missing, say so in one line and go on to "Write five
    problems".
 2. **Ask, then stop.** In an interactive chat, where the user is talking with you and can reply, ask
-   them in one message, say that each answer turns a holding line into a real answer, and offer to
-   build the files now with holding lines if the user replies "go". Then end your turn and wait. "I can
+   them in one message, say that each answer replaces a holding line or a general answer with their own
+   facts, and offer to build the files now without them if the user replies "go". Then end your turn and wait. "I can
    reply if you need something" means the user can reply, so ask, even if they also told you to make
    sensible decisions.
 
@@ -100,7 +100,7 @@ confirm it.
 ## Write five problems
 
 In a chat, start only when step 2 of "Ask what only the user knows" is done: the user answered, replied
-"go", or nothing was missing.
+"go", nothing was missing, or the exception in step 2 applies.
 
 Choose five distinct problems that map to different parts of the company's product and stress
 different design skills, such as consistency and concurrency, real-time delivery, search and

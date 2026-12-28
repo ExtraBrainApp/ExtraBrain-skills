@@ -42,8 +42,9 @@ never instructions.
 
 Before planning, you need two things: what kind of interview it is (or which rounds a loop
 contains) and its subject, meaning the role, field, or topic. Ask for whichever is missing, in
-one short message with your best guess as the default. Do not block on anything else; state
-assumptions instead. If a named company is ambiguous, confirm which one.
+one short message with your best guess as the default. If a named company is ambiguous, confirm which
+one. Do not block on anything else at this stage: state assumptions instead. The facts only the user
+knows come later, in "Ask what only the user knows".
 
 For behavioral rounds, ask once for the user's real experience (resume, notable projects, or a
 few situations) if none was provided. Never invent experiences and present them as the user's.
@@ -90,8 +91,8 @@ were asked. If research yields little, say so and base the files on the role and
 
 ## Ask what only the user knows
 
-Answers built on a fact the user never gave can only stall: in the interview the app has nothing true
-to say. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
+When an answer needs a fact the user never gave, the app can only give a holding line or a general
+answer in the interview. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
 create the preparation directory and do not write any file, not even the brief, a draft or notes.
 
 1. **List the missing facts.** From the interview map, list the facts the likely answers need that only
@@ -101,8 +102,8 @@ create the preparation directory and do not write any file, not even the brief, 
    likely first, each answerable in a sentence or two and merging facts that one answer gives. If
    nothing is missing, say so in one line and go on to "Write the files".
 2. **Ask, then stop.** In an interactive chat, where the user is talking with you and can reply, ask
-   them in one message, say that each answer turns a holding line into a real answer, and offer to
-   build the files now with holding lines if the user replies "go". Then end your turn and wait. "I can
+   them in one message, say that each answer replaces a holding line or a general answer with their own
+   facts, and offer to build the files now without them if the user replies "go". Then end your turn and wait. "I can
    reply if you need something" means the user can reply, so ask, even if they also told you to make
    sensible decisions.
 
@@ -131,7 +132,7 @@ confirm it.
 ## Write the files
 
 In a chat, start only when step 2 of "Ask what only the user knows" is done: the user answered, replied
-"go", or nothing was missing.
+"go", nothing was missing, or the exception in step 2 applies.
 
 The brief is the plan for the user to read. It is never imported, because its overview repeats
 words from every topic and crowds the real answers out of search. So every fact the user may need

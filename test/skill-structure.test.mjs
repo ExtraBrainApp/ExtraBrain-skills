@@ -138,7 +138,8 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(flat.includes('Step 2 is a hard stop in a chat, not advice'))
     assert.ok(flat.includes('do not create the preparation directory and do not write any file'))
     assert.ok(flat.includes('Then end your turn and wait.'))
-    assert.ok(flat.includes('In a chat, start only when step 2 of "Ask what only the user knows" is done'), 'writing does not check the step')
+    assert.ok(flat.includes('In a chat, start only when step 2 of "Ask what only the user knows" is done: the user answered, replied "go", nothing was missing, or the exception in step 2 applies.'), 'writing does not check the step')
+    assert.doesNotMatch(flat, /do not block on anything else[;.]/i, 'an earlier line excuses skipping the step')
   })
 
   test(`${skill}: the brief is never imported`, () => {
