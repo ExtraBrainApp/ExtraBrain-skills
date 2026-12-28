@@ -310,23 +310,34 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    Run all 10 as one command:
 
    ```sh
-   name="<search name>"
-   printf '%s\n' \
-     "<key words of question 1>|<phrase from its answer>" \
-     "<key words of question 2>|<phrase from its answer>" |
-   while IFS='|' read -r words phrase; do
-     EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents search --limit 3 "$name $words" </dev/null |
-       grep -qF -- "$phrase" && echo "PASS $words" || echo "MISS $words"
-   done
+   sh "<this-skill-directory>/scripts/check-search.sh" "<search name>" <document-id-1> <document-id-2> ... <<'QUESTIONS'
+   <key words of question 1>|<phrase from its answer>
+   <key words of question 2>|<phrase from its answer>
+   QUESTIONS
    ```
 
-   Write one line per question, with `|` between its key words and its phrase and no `|` or `"`
-   inside them. Keep the loop as written. It uses no `$` followed by a digit, because Claude Code
-   replaces those in skill text with the words the skill was started with.
+   Write one line per question, with `|` between its key words and its phrase and no `|` inside them,
+   and start the lines, including the last `QUESTIONS`, at the left edge. Give the ID of each document
+   the session will search: the files you imported, plus the user's resume if the session gets it. These
+   are the IDs you pass as `documentIds` when you prepare the session; a replaced file has a new one. Run
+   the script; do not write your own loop, because a loop that hides a failed search reports it as a miss.
 
-   In PowerShell, run each search, with the name in front, and look for the phrase in its output.
-   The limit is 3 because the app shows its AI only about three passages. If every question
-   misses, run one search by itself to see whether it fails.
+   The CLI cannot limit a search to chosen documents, so the script asks for 20 results, keeps those
+   from the session's documents and looks at the first 3, because the app shows its AI only about three
+   passages. Without a prepared session the app searches every document, so then say in the reply that
+   other documents can still push an answer down.
+
+   In PowerShell, run each search with `documents search --limit 20` and the name in front. If
+   `$LASTEXITCODE` is 3, the result is NO_CONNECTION. Otherwise keep the results whose `documentId` is
+   one of the session's documents and look for the phrase in the first 3.
+
+   - `PASS`: the app can find the answer.
+   - `MISS`: the search ran and the answer was not in the first 3 results. Fix it as below.
+   - `NO_CONNECTION`: ExtraBrain did not answer, so nothing was checked. It says nothing about the
+     files: never count it as a `MISS` and never edit a file for it. Follow "Recover a local
+     connection" for the reason in brackets, then run the same command again. If it still fails, report
+     the search check as not run, with the reason and without document IDs, and offer to run it again.
+   - `ERROR`: the search failed for another reason. Report it with its reason, not as a `MISS`.
 
    Once you have searched, keep the name and the key words as they are: the interviewer and the
    app will not adapt to the file, so rewording a search until it passes hides the problem. For
@@ -487,7 +498,7 @@ Checks
 - Structure check: passed with the validator script, or checked by hand
 - Research limits: <only if needed: which claims are unconfirmed, outdated or from anonymous reports>
 - ExtraBrain: <k> of <n> files imported and ready for search in "<group name>", or what failed and how to import the files by hand
-- Search check: <h> of 10 likely questions find their answer. Still missed: <questions, if any>
+- Search check: <h> of 10 likely questions find their answer in the session's documents. Still missed: <questions, if any>. <Only if some got NO_CONNECTION: Not checked: <n> questions, because ExtraBrain could not be reached (<reason>)>
 - Profile: "<profile>" pinned for <mock interviews, or the interview> (run `extrabrain --json profiles auto` afterwards), or why it was not changed. <For a loop: the command to pin the profile of each later round>
 
 Next, I can:

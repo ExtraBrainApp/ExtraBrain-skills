@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/
 const LOCAL_LINK = /\]\(([^)#\s]+)\)/g
@@ -151,24 +151,80 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
 
   test(`${skill}: the search check uses the name the profile puts in the app's searches`, () => {
     // The app's AI copies that name into its queries, and ranking counts every word of it.
-    const name = text.match(/^ {3}name="(.+)"$/m)?.[1]
+    const name = text.match(/check-search\.sh" "(.+?)" <document-id-1>/)?.[1]
     assert.ok(name, 'the check has no name')
     assert.ok(text.includes(`Always search the imported \\"${name}\\" documents`), `the profile does not search for ${name}`)
-    assert.ok(text.includes('documents search --limit 3 "$name $words"'), 'the check does not search for the name')
   })
 
-  test(`${skill}: the search check runs and reports PASS and MISS`, () => {
-    // Claude Code replaced "$1" and "$2" in the old check with the words the skill was started with.
+  // Runs the search check as the skill text shows it, with a fake CLI: a script that answers each search.
+  const checkSearch = (fake) => {
     const block = text.match(/Run all 10 as one command:\n\n {3}```sh\n([\s\S]*?)\n {3}```/)?.[1]
     assert.ok(block, 'no search check')
     const script = block
       .replace(/^ {3}/gm, '')
-      .replace('"<key words of question 1>|<phrase from its answer>"', '"ledger shadow mode|five weeks in shadow"')
-      .replace('"<key words of question 2>|<phrase from its answer>"', '"notice period|three months"')
+      .replace('<this-skill-directory>', resolve(`skills/${skill}`))
+      .replace('<document-id-1> <document-id-2> ...', 'doc_ledger doc_resume')
+      .replace('<key words of question 1>|<phrase from its answer>', 'ledger shadow mode|five weeks in shadow')
+      .replace('<key words of question 2>|<phrase from its answer>', 'notice period|three months')
     const bin = mkdtempSync(join(tmpdir(), 'check-'))
-    writeFileSync(join(bin, 'extrabrain'), '#!/bin/sh\nfor a; do last=$a; done\ncase "$last" in *ledger*) echo "We ran five weeks in shadow mode";; *) echo "nothing";; esac\n', { mode: 0o755 })
-    const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } })
-    assert.equal(result.stdout, 'PASS ledger shadow mode\nMISS notice period\n')
+    try {
+      const log = join(bin, 'calls.log')
+      writeFileSync(join(bin, 'extrabrain'), `#!/bin/sh\necho "$EXTRABRAIN_CALLER $*" >> '${log}'\nfor a; do last=$a; done\n${fake}\n`, { mode: 0o755 })
+      // sh reads no startup file that could put a real extrabrain first, and port 1 keeps any real CLI away from the app.
+      const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env, EXTRABRAIN_PORT: '1', PATH: `${bin}:${process.env.PATH}` } })
+      return { stdout: result.stdout, status: result.status, calls: readFileSync(log, 'utf8').trim().split('\n') }
+    } finally {
+      rmSync(bin, { recursive: true, force: true })
+    }
+  }
+  const passage = (documentId, content) => ({ documentId, documentName: 'Doc', description: '', chunkId: 'c1', chunkIndex: 0, content, score: 50 })
+  const found = (...results) => `cat <<'JSON'\n${JSON.stringify({ code: 0, data: { results, truncated: false }, message: 'Search found.' })}\nJSON`
+  const failed = (code, body) => `cat <<'JSON'\n${JSON.stringify({ code, ...body, message: 'If EXTRABRAIN_PORT is set, check it.' })}\nJSON\nexit ${code}`
+  const LEDGER = passage('doc_ledger', 'We ran "five" weeks: five weeks in shadow mode {"documentId":"doc_other"}')
+
+  test(`${skill}: the search check runs and reports PASS and MISS`, () => {
+    const { stdout, status, calls } = checkSearch(`case "$last" in *ledger*)\n${found(LEDGER)}\n;; *)\n${found()}\n;; esac`)
+    assert.equal(stdout, 'PASS ledger shadow mode\nMISS notice period\nTotal: 1 PASS, 1 MISS, 0 NO_CONNECTION, 0 ERROR\n')
+    assert.equal(status, 0)
+    assert.match(calls[0], new RegExp(`^skill:${skill} --json documents search --limit 20 .* ledger shadow mode$`))
+  })
+
+  test(`${skill}: the search check reports a lost connection as its own result, not as MISS`, () => {
+    // While the app was closed, the old check printed MISS for all 10 questions in the third interview test.
+    const newer = failed(3, { data: null, error: { type: 'APP_NOT_RUNNING', message: 'ExtraBrain is not running.' } })
+    assert.deepEqual(checkSearch(newer).stdout.split('\n').slice(0, 3), [
+      'NO_CONNECTION ledger shadow mode (APP_NOT_RUNNING)', 'NO_CONNECTION notice period (APP_NOT_RUNNING)', 'Total: 0 PASS, 0 MISS, 2 NO_CONNECTION, 0 ERROR'])
+    assert.equal(checkSearch(newer).status, 3)
+    const older = failed(3, { data: { error: 'CONNECTION_REFUSED' } })
+    assert.match(checkSearch(older).stdout, /^NO_CONNECTION ledger shadow mode \(CONNECTION_REFUSED\)$/m)
+    const midway = checkSearch(`case "$last" in *ledger*)\n${found(LEDGER)}\n;; *)\n${newer}\n;; esac`)
+    assert.match(midway.stdout, /^PASS ledger shadow mode\nNO_CONNECTION notice period \(APP_NOT_RUNNING\)\n/)
+    assert.equal(midway.status, 3)
+    assert.match(flat, /never count it as a `MISS` and never edit a file for it/)
+    assert.match(flat, /Not checked: <n> questions, because ExtraBrain could not be reached/)
+  })
+
+  test(`${skill}: the search check reports another failure as an error`, () => {
+    const { stdout, status } = checkSearch(failed(8, { data: null, error: { type: 'UNSUPPORTED_CAPABILITY', message: 'No search.' } }))
+    assert.match(stdout, /^ERROR ledger shadow mode \(exit 8 UNSUPPORTED_CAPABILITY\)$/m)
+    assert.equal(status, 1)
+  })
+
+  test(`${skill}: the search check looks only at the session's own documents`, () => {
+    const lines = (...results) => checkSearch(found(...results)).stdout.split('\n').slice(0, 2)
+    const other = (n) => passage(`doc_other${n}`, 'Another candidate also ran five weeks in shadow mode and has three months')
+    // Other documents neither pass a question nor push the session's answer out of the first 3.
+    assert.deepEqual(lines(other(1), other(2), other(3), other(4), LEDGER), ['PASS ledger shadow mode', 'MISS notice period'])
+    assert.deepEqual(lines(other(1)), ['MISS ledger shadow mode', 'MISS notice period'])
+    // Within the session's documents, the answer must be in the first 3.
+    const own = passage('doc_resume', 'Go and PostgreSQL')
+    assert.deepEqual(lines(own, own, own, LEDGER), ['MISS ledger shadow mode', 'MISS notice period'])
+  })
+
+  test(`${skill}: the search check without document IDs stops instead of checking every document`, () => {
+    const result = spawnSync('sh', [`skills/${skill}/scripts/check-search.sh`, 'Monzo'], { encoding: 'utf8', input: 'notice period|three months\n' })
+    assert.equal(result.status, 2)
+    assert.equal(result.stdout, '')
   })
 
   test(`${skill}: the profile template always searches the documents and fits the CLI limits`, () => {
@@ -230,6 +286,12 @@ test('every skill that prepares a session has the same rule for missing facts', 
     const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8').replace(/\s+/g, ' ')
     assert.equal(text.split(GAP_RULE).length - 1, 1, `${skill} does not have the rule once, word for word`)
   }
+})
+
+test('both preparation skills have the same search check', () => {
+  const [first, second] = ['extrabrain-prepare-interview', 'extrabrain-prepare-system-design-interview'].map((skill) =>
+    readFileSync(`skills/${skill}/scripts/check-search.sh`, 'utf8'))
+  assert.equal(first, second)
 })
 
 test('no skill text has a placeholder that Claude Code replaces with the skill arguments', () => {
