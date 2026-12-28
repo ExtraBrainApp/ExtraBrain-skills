@@ -308,7 +308,7 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
 
    In PowerShell, run each search with `documents search --limit 20` and the name in front. If
    `$LASTEXITCODE` is 3, the result is NO_CONNECTION. Otherwise keep the results whose `documentId` is
-   one of the session's documents and look for the phrase in the first 3.
+   one of the session's documents and look for the phrase in the `content` of the first 3.
 
    - `PASS`: the app can find the answer.
    - `MISS`: the search ran and the answer was not in the first 3 results. Fix it as below.

@@ -10,7 +10,8 @@
 #   MISS           the search ran, and it is not
 #   NO_CONNECTION  ExtraBrain did not answer, so nothing was checked
 #   ERROR          the search failed for another reason
-# Exits 0 when every search ran, 3 when ExtraBrain did not answer, 1 on another error, 2 on wrong usage.
+# Exits 0 when every search ran, 3 when ExtraBrain did not answer, 1 on another error, 2 on wrong usage
+# (nothing is searched then).
 #
 # The two preparation skills have identical copies of this file.
 
@@ -35,12 +36,42 @@ done
 skill=$(sed -n 's/^name: *//p' "$(dirname "$0")/../SKILL.md" | head -n 1 | tr -d '\r')
 pass=0 miss=0 offline=0 failed=0
 
-while IFS='|' read -r words phrase || [ -n "$words" ]; do
-  [ -n "$words" ] || continue
-  if [ -z "$phrase" ]; then
-    echo "No phrase after | for: $words" >&2
+# Prints the phrase as the CLI writes it: JSON, with every non-ASCII character as \uXXXX.
+json_text() {
+  printf '%s' "$1" | iconv -f UTF-8 -t UTF-16BE | od -An -v -tx1 | awk '
+    BEGIN { for (i = 32; i < 127; i++) ascii["00" sprintf("%02x", i)] = sprintf("%c", i) }
+    { for (i = 1; i <= NF; i++) { unit = unit $i; if (length(unit) == 4) { add(unit); unit = "" } } }
+    function add(u) {
+      if (u == "0022" || u == "005c") text = text "\\"
+      text = text ((u in ascii) ? ascii[u] : "\\u" u)
+    }
+    END { print text }'
+}
+
+# Check every line before the first search. Git Bash can pass lines that end with a carriage return.
+questions=$(tr -d '\r')
+count=0
+while IFS='|' read -r words phrase; do
+  [ -n "$words$phrase" ] || continue
+  if [ -z "$words" ] || [ -z "$phrase" ]; then
+    echo "Not <key words>|<phrase>: $words|$phrase" >&2
     exit 2
   fi
+  if ! printf '%s' "$phrase" | iconv -f UTF-8 -t UTF-16BE >/dev/null 2>&1; then
+    echo "Cannot read the phrase as UTF-8 (this needs iconv): $phrase" >&2
+    exit 2
+  fi
+  count=$((count + 1))
+done <<EOF
+$questions
+EOF
+if [ "$count" -eq 0 ]; then
+  echo 'No questions on standard input.' >&2
+  exit 2
+fi
+
+while IFS='|' read -r words phrase; do
+  [ -n "$words" ] || continue
   out=$(EXTRABRAIN_CALLER="skill:$skill" extrabrain --json documents search --limit 20 "$name $words" </dev/null)
   code=$?
   if [ "$code" -ne 0 ]; then
@@ -53,16 +84,22 @@ while IFS='|' read -r words phrase || [ -n "$words" ]; do
       failed=$((failed + 1))
       echo "ERROR $words (exit $code${reason:+ $reason})"
     fi
-  # The output is one line of JSON. Put each result on its own line; quotes inside a passage are escaped.
+  # The output is one line of JSON. Put each result on its own line, keep the first 3 of this session, and
+  # look only at their passages: a name or description also comes back, but it is not the answer. Quotes
+  # inside a value are escaped, so "content":" starts only the real field. Older CLIs print non-ASCII as it is.
   elif printf '%s\n' "$out" | awk '{ gsub(/[{]"documentId":/, "\n&"); print }' |
-    grep -F -- "$ids" | head -n 3 | grep -qF -- "$phrase"; then
+    grep -F -- "$ids" | head -n 3 |
+    awk 'match($0, /"content":"([^"\\]|\\.)*"/) { print substr($0, RSTART + 11, RLENGTH - 12) }' |
+    grep -qF -e "$phrase" -e "$(json_text "$phrase")"; then
     pass=$((pass + 1))
     echo "PASS $words"
   else
     miss=$((miss + 1))
     echo "MISS $words"
   fi
-done
+done <<EOF
+$questions
+EOF
 
 echo "Total: $pass PASS, $miss MISS, $offline NO_CONNECTION, $failed ERROR"
 [ "$offline" -eq 0 ] || exit 3

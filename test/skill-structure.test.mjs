@@ -157,7 +157,7 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
   })
 
   // Runs the search check as the skill text shows it, with a fake CLI: a script that answers each search.
-  const checkSearch = (fake) => {
+  const checkSearch = (fake, edit = (script) => script) => {
     const block = text.match(/Run all 10 as one command:\n\n {3}```sh\n([\s\S]*?)\n {3}```/)?.[1]
     assert.ok(block, 'no search check')
     const script = block
@@ -171,8 +171,8 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
       const log = join(bin, 'calls.log')
       writeFileSync(join(bin, 'extrabrain'), `#!/bin/sh\necho "$EXTRABRAIN_CALLER $*" >> '${log}'\nfor a; do last=$a; done\n${fake}\n`, { mode: 0o755 })
       // sh reads no startup file that could put a real extrabrain first, and port 1 keeps any real CLI away from the app.
-      const result = spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env, EXTRABRAIN_PORT: '1', PATH: `${bin}:${process.env.PATH}` } })
-      return { stdout: result.stdout, status: result.status, calls: readFileSync(log, 'utf8').trim().split('\n') }
+      const result = spawnSync('sh', ['-c', edit(script)], { encoding: 'utf8', env: { ...process.env, EXTRABRAIN_PORT: '1', PATH: `${bin}:${process.env.PATH}` } })
+      return { stdout: result.stdout, status: result.status, calls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [] }
     } finally {
       rmSync(bin, { recursive: true, force: true })
     }
@@ -221,11 +221,41 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.deepEqual(lines(own, own, own, LEDGER), ['MISS ledger shadow mode', 'MISS notice period'])
   })
 
-  test(`${skill}: the search check without document IDs stops instead of checking every document`, () => {
-    const result = spawnSync('sh', [`skills/${skill}/scripts/check-search.sh`, 'Monzo'], { encoding: 'utf8', input: 'notice period|three months\n' })
-    assert.equal(result.status, 2)
-    assert.equal(result.stdout, '')
+  // The CLI prints ASCII only: every UTF-16 unit above 0x7e as \uXXXX.
+  const ascii = (json) => json.replace(/[^\x20-\x7e\n]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`)
+
+  test(`${skill}: the search check finds phrases with other letters, quotes and symbols`, () => {
+    for (const phrase of ['£5 million', 'trzy miesiące wypowiedzenia', 'три месяца', 'shipped 🚀 it', 'the "old" ledger', 'C:\\ledger']) {
+      const output = found(passage('doc_ledger', `First, ${phrase}. Then the rest.`))
+      const ask = (script) => script.replace('five weeks in shadow', () => phrase)
+      for (const fake of [ascii(output), output]) assert.match(checkSearch(fake, ask).stdout, /^PASS ledger shadow mode$/m, phrase)
+      const near = ascii(found(passage('doc_ledger', 'First, €5 million, trzy miesiace, два месяца, shipped it, the ledger.')))
+      assert.match(checkSearch(near, ask).stdout, /^MISS ledger shadow mode$/m, phrase)
+    }
   })
+
+  test(`${skill}: the search check looks only at the passage, not at the document's name or description`, () => {
+    const titled = { ...passage('doc_ledger', 'Something else'), documentName: 'five weeks in shadow', description: 'five weeks in shadow' }
+    assert.match(checkSearch(found(titled)).stdout, /^MISS ledger shadow mode$/m)
+  })
+
+  test(`${skill}: the search check reads questions with Windows line ends`, () => {
+    const { stdout } = checkSearch(found(LEDGER), (script) => script.replace('five weeks in shadow', 'five weeks in shadow\r'))
+    assert.match(stdout, /^PASS ledger shadow mode$/m)
+  })
+
+  for (const [label, edit] of [
+    ['without document IDs', (script) => script.replace('doc_ledger doc_resume', '')],
+    ['without questions', (script) => script.replace(/^.*\|.*\n/gm, '')],
+    ['with a question that has no phrase', (script) => script.replace('|three months', '')]
+  ]) {
+    test(`${skill}: the search check ${label} stops before any search`, () => {
+      const { stdout, status, calls } = checkSearch(found(LEDGER), edit)
+      assert.equal(status, 2)
+      assert.equal(stdout, '')
+      assert.deepEqual(calls, [])
+    })
+  }
 
   test(`${skill}: the profile template always searches the documents and fits the CLI limits`, () => {
     const profile = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
