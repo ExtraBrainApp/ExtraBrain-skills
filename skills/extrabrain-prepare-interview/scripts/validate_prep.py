@@ -33,6 +33,10 @@ KIND_SECTIONS = {
     "cheatsheet": ["Why it matters", "Quick reference", "Likely questions", "Sources"],
 }
 
+# Bold labels inside one question or story, used to find where the text of a label ends.
+QUESTION_LABELS = ["What they are testing", "Model answer", "Follow-ups"]
+STORY_LABELS = ["Situation", "Task", "Action", "Result", "Lesson", "Use for"]
+
 MIN_TOPIC_FILES = 3
 MAX_TOPIC_FILES = 12
 MAX_BLOCK_CHARS = 1500
@@ -50,7 +54,35 @@ def section_body(sections, prefix):
 
 
 def numbered_items(body):
-    return len(re.findall(r"^\s*\d+\.\s", body, flags=re.M))
+    return len(re.findall(r"^[ \t]*\d+\.[ \t]+\S", body, flags=re.M))
+
+
+def label_text(body, label, labels):
+    """Text after `**label:**` (or a heading or line with that label) up to the next of `labels`.
+
+    None when the label is missing.
+    """
+    start = r"(?:\*\*|^[ \t]*(?:[-*][ \t]+|#+[ \t]+)?)"
+    match = re.search(rf"{start}{label}s?\b(?:[^\n:*]*(?::\*\*|\*\*:?|:))?", body, flags=re.M)
+    if not match:
+        return None
+    rest = body[match.end():]
+    following = re.search(rf"{start}(?:{'|'.join(labels)})s?\b", rest, flags=re.M)
+    return rest[:following.start()] if following else rest
+
+
+def check_label(name, title, body, label, labels, errors):
+    text = label_text(body, label, labels)
+    if text is None:
+        errors.append(f"{name}: '{title}' needs a {label}")
+    elif not re.search(r"\w", text):
+        errors.append(f"{name}: '{title}' has nothing after {label}")
+
+
+def check_empty_sections(name, sections, errors):
+    for heading, body in sections:
+        if not body.strip():
+            errors.append(f"{name}: section '{heading}' is empty")
 
 
 def check_ordered_sections(name, sections, required, errors):
@@ -105,7 +137,7 @@ def check_gaps(name, text, errors):
     gaps = re.findall(r"\[confirm\s*:(?:[^\[\]]|\[[^\]]*\])*\]?|(?<!`)\[confirm\](?![(`])", prose,
                       flags=re.I)
     for gap in gaps:
-        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap, flags=re.I):
+        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]*\w[^\"\u201d]*[\"\u201d]\s*\]$", gap, flags=re.I):
             errors.append(f"{name}: gap '{gap[:60]}' needs a sentence to say aloud: "
                           "[confirm: <fact> | say: \"<sentence>\"]")
 
@@ -123,14 +155,12 @@ def check_kind(name, kind, sections, errors):
     if kind == "questions":
         questions = [(t, b) for t, b in sections if re.match(r"Q\d+\.", t)]
         for title, body in questions:
-            if "Model answer" not in body:
-                errors.append(f"{name}: '{title}' needs a Model answer")
+            check_label(name, title, body, "Model answer", QUESTION_LABELS, errors)
     elif kind == "stories":
         stories = [(t, b) for t, b in sections if re.match(r"Story \d+\.", t)]
         for title, body in stories:
             for part in ("Situation", "Action", "Result"):
-                if part not in body:
-                    errors.append(f"{name}: '{title}' needs a {part}")
+                check_label(name, title, body, part, STORY_LABELS, errors)
         if not re.search(r"^\|.*\|\s*$", section_body(sections, "Competency map"), flags=re.M):
             errors.append(f"{name}: Competency map needs a table")
     elif kind == "case":
@@ -141,7 +171,7 @@ def check_kind(name, kind, sections, errors):
             errors.append(f"{name}: Timed walkthrough needs at least three timed phases")
     elif kind == "cheatsheet":
         reference = section_body(sections, "Quick reference")
-        if not re.search(r"^\s*(\|.*\||[-*]\s|\d+\.\s)", reference, flags=re.M):
+        if not re.search(r"^[ \t]*(\|.*\||([-*]|\d+\.)[ \t]+\S)", reference, flags=re.M):
             errors.append(f"{name}: Quick reference needs a table or list")
     if kind in ("concepts", "stories", "cheatsheet"):
         if not numbered_items(section_body(sections, "Likely questions")):
@@ -164,11 +194,10 @@ def check_topic(path, title, errors):
     if kind in KIND_SECTIONS:
         check_ordered_sections(name, sections, KIND_SECTIONS[kind], errors)
         check_kind(name, kind, sections, errors)
-    for heading, body in sections:
+    for heading, _ in sections:
         if not re.search(r"\s-\s\S", heading):
             errors.append(f"{name}: heading '{heading}' must end with ' - <short topic name>'")
-        if not body.strip():
-            errors.append(f"{name}: section '{heading}' is empty")
+    check_empty_sections(name, sections, errors)
     check_citations(name, text, errors)
     check_blocks(name, text, errors)
     check_gaps(name, text, errors)
@@ -183,6 +212,7 @@ def check_brief(path, topic_count, errors):
         errors.append(f"{name}: first line must be '# <Interview title>: Interview brief'")
     sections = split_sections(text)
     check_ordered_sections(name, sections, BRIEF_SECTIONS, errors)
+    check_empty_sections(name, sections, errors)
     listed = numbered_items(section_body(sections, "Preparation files"))
     if listed != topic_count:
         errors.append(f"{name}: Preparation files lists {listed} files, "

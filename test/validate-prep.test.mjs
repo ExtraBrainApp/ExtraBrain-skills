@@ -157,6 +157,36 @@ for (const list of ['Likely questions', 'Follow-ups']) {
     assert.match(validate(INTERVIEW, smallPrep(list)).stdout, new RegExp(`${list} needs numbered items`)))
 }
 
+// A label or a list number is not an answer: each needs something after it.
+for (const [label, from, to, problem] of [
+  ['a model answer with no text', '**Model answer:** Your ledger work.', '**What they are testing:** Fit.\n**Model answer:**\n**Follow-ups:** Why now?', /has nothing after Model answer/],
+  ['a story with an empty result', '**Result:** c.', '**Result:**\n**Use for:** ownership.', /has nothing after Result/],
+  ['a story of bare labels', '**Situation:** a. **Action:** b. **Result:** c.', 'Situation Action Result', /needs a Action/],
+  ['a list with an empty item', '1. A hard project? Story 1.', '1. ', /Likely questions needs numbered items/]
+]) {
+  test(`${INTERVIEW}: ${label} fails`, { skip }, () => {
+    const files = smallPrep()
+    const name = Object.keys(files).find((file) => files[file].includes(from))
+    files[name] = files[name].replace(from, to)
+    assert.match(validate(INTERVIEW, files).stdout, problem)
+  })
+}
+
+for (const answer of ['**Model answer (60 seconds):**\n\n**Yes.** I led it.', '### Model answer\nI led it.', '- Model answer: I led it.']) {
+  test(`${INTERVIEW}: the label form ${JSON.stringify(answer)} passes`, { skip }, () => {
+    const files = smallPrep()
+    files['01-acme-questions.md'] = files['01-acme-questions.md'].replace('**Model answer:** Your ledger work.', answer)
+    assert.match(validate(INTERVIEW, files).stdout, /^OK:/)
+  })
+}
+
+test(`${SYSTEM_DESIGN}: a decimal number is not a numbered list`, { skip }, () => {
+  const files = systemDesignPrep()
+  const name = '01-acme-streaks-1.md'
+  files[name] = files[name].replace(PROBLEM_SECTIONS['Follow-up questions'], '1.5 million users.')
+  assert.match(validate(SYSTEM_DESIGN, files).stdout, /Follow-up questions needs numbered items/)
+})
+
 // --- shared cases -------------------------------------------------------------------------------
 
 const LONG_PARAGRAPH = `\n\n${'A sentence that runs on without a break. '.repeat(40)}`
@@ -209,6 +239,16 @@ for (const [skill, prep, okLine] of [
     files[name] = files[name].replace(/^(## (?:1\. )?Why .*\n)[\s\S]*?(?=^## )/m, '$1\n')
     fails(files, /section 'Why .*' is empty/)
   })
+
+  test(`${skill}: an empty section in the brief fails`, { skip }, () => {
+    const files = prep()
+    const brief = Object.keys(files).find((name) => name.startsWith('00-'))
+    files[brief] = files[brief].replace(/^(## Preparation plan\n)[\s\S]*?(?=^## )/m, '$1\n')
+    fails(files, /brief\.md: section 'Preparation plan' is empty/)
+  })
+
+  test(`${skill}: a short sentence to say aloud is enough`, { skip }, () =>
+    passes(prep({ problemExtra: '\n\n[confirm: notice period | say: "One month"]' })))
 
   test(`${skill}: a long paragraph in the brief fails`, { skip }, () =>
     fails(prep({ briefExtra: LONG_PARAGRAPH }), /00-acme-.*brief\.md: paragraph over 1500 chars/))

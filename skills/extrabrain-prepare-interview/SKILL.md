@@ -453,7 +453,7 @@ answers belong in the files, not in the reply.
 AI rules: <"the exact sentence" (URL), or no rule found and where you looked>. <Banned: This setup is for mock interviews only. Quit ExtraBrain before the real interview. | Allowed: any condition | Not found: Ask the recruiter before using ExtraBrain in the interview.>
 
 Questions only you can answer
-1. <question> Until then, say: "<the sentence in the files>"
+1. <question> Until then, say: "<the direct answer in the files for an opinion, lesson or example question, otherwise the say sentence>"
 2. ...
 
 What I assumed: <one or two sentences on the interview as you understood it, and any assumptions>

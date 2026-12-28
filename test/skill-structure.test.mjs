@@ -186,6 +186,12 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(prompt.includes('never turn what I would or might do into something I do or did'), 'a suggestion can become a past action')
   })
 
+  test(`${skill}: an opinion, lesson or example question with no material still has something to write and say`, () => {
+    const files = markdownFiles(`skills/${skill}`).map((file) => readFileSync(file, 'utf8').replace(/\s+/g, ' ')).join(' ')
+    assert.match(files, /no invented (one|example) and no "I haven't had one"/)
+    assert.ok(flat.includes('Until then, say: "<the direct answer in the files for an opinion, lesson or example question, otherwise the say sentence>"'))
+  })
+
   test(`${skill}: no text sets a minimum length`, () => {
     // The validators rejected complete sections of 143 to 149 characters in the third interview test.
     assert.ok(flat.includes('cover what the round needs, no padding'))

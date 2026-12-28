@@ -147,6 +147,9 @@ conversation or their documents say so; leave the gap out of the words and name 
 the "Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say
 what the user would, could, or might do, never turn it into something the user already did.
 
+The "Your detail:" line is the last line of a live answer, where the app names what the user must add. Ask for it in the
+profile's prompt. In a document, name the missing fact in a note next to the answer, outside the words to say.
+
 Tell the user how it behaves: search in that session uses only the chosen documents, and its profile wins over the
 pinned one. Only a new conversation takes a preparation, so press Listen before typing anything. On a newer app, Listen
 uses a preparation with a start time by itself from 15 minutes before it to 60 minutes after, and keeps it until then; one
