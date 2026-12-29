@@ -121,6 +121,12 @@ def section_body(sections, prefix):
     return next((body for title, body in sections.items() if title.startswith(prefix)), "")
 
 
+def check_empty_sections(name, sections, errors):
+    for title, body in sections.items():
+        if not body.strip():
+            errors.append(f"{name}: section '{title}' is empty")
+
+
 def check_problem(path, company, errors):
     name = path.name
     text = path.read_text(encoding="utf-8")
@@ -134,9 +140,7 @@ def check_problem(path, company, errors):
         if not re.search(r"\s-\s\S", heading):
             errors.append(f"{name}: heading '{heading}' must end with ' - <short problem name>'")
 
-    for title, body in sections.items():
-        if len(body.strip()) < 200 and not title.startswith("Sources"):
-            errors.append(f"{name}: section '{title}' is too thin ({len(body.strip())} chars)")
+    check_empty_sections(name, sections, errors)
 
     scale = section_body(sections, "Scale estimation")
     if not re.search(r"QPS|/s\b|per second", scale, flags=re.I) or not re.search(r"\d", scale):
@@ -183,7 +187,7 @@ def check_problem(path, company, errors):
                 node_id = node.strip().split(".")[0]
                 if node_id in D2_RESERVED:
                     errors.append(f"{name}: D2 node ID '{node_id}' is a reserved word")
-    if not re.search(r"^\s*1\.", architecture, flags=re.M):
+    if not re.search(r"^\s*1\.[ \t]+\S", architecture, flags=re.M):
         errors.append(f"{name}: High-level architecture needs numbered request flow steps")
 
     walkthrough = section_body(sections, "45-minute walkthrough")
@@ -191,8 +195,8 @@ def check_problem(path, company, errors):
         errors.append(f"{name}: 45-minute walkthrough needs timed phases")
 
     follow_ups = section_body(sections, "Follow-up questions")
-    if len(re.findall(r"^\s*\d+\.", follow_ups, flags=re.M)) < 6:
-        errors.append(f"{name}: Follow-up questions needs at least six numbered items")
+    if not re.search(r"^\s*\d+\.[ \t]+\S", follow_ups, flags=re.M):
+        errors.append(f"{name}: Follow-up questions needs numbered items")
 
     check_citations(name, text, errors)
     check_blocks(name, text, errors)
@@ -206,7 +210,7 @@ def check_gaps(name, text, errors):
     gaps = re.findall(r"\[confirm\s*:(?:[^\[\]]|\[[^\]]*\])*\]?|(?<!`)\[confirm\](?![(`])", prose,
                       flags=re.I)
     for gap in gaps:
-        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]{10,}[\"\u201d]\s*\]$", gap, flags=re.I):
+        if not re.search(r"\|\s*say:\s*[\"\u201c][^\"\u201d]*\w[^\"\u201d]*[\"\u201d]\s*\]$", gap, flags=re.I):
             errors.append(f"{name}: gap '{gap[:60]}' needs a sentence to say aloud: "
                           "[confirm: <fact> | say: \"<sentence>\"]")
 
@@ -229,8 +233,9 @@ def check_brief(path, errors):
     if not match:
         errors.append(f"{name}: first line must be '# <Company>: ...'")
     sections = check_ordered_sections(name, text, BRIEF_SECTIONS, errors, numbered=False)
+    check_empty_sections(name, sections, errors)
     problems = section_body(sections, "The five practice problems")
-    if len(re.findall(r"^\s*\d+\.", problems, flags=re.M)) != 5:
+    if len(re.findall(r"^\s*\d+\.[ \t]+\S", problems, flags=re.M)) != 5:
         errors.append(f"{name}: list exactly five numbered practice problems")
     check_citations(name, text, errors)
     check_blocks(name, text, errors)

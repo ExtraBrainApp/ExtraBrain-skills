@@ -163,8 +163,11 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const profile = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.deepEqual(Object.keys(profile), ['name', 'description', 'icon', 'prompt'])
     assert.ok(profile.prompt.includes('documents for the current question before you answer, even if you know the answer.'))
-    // The CLI rejects prompts above 2000 characters; leave room for the placeholders and the rehearsal line.
-    assert.ok(profile.prompt.length <= 1500, `the prompt template has ${profile.prompt.length} characters`)
+    // The CLI rejects prompts above 2000 characters; the rehearsal line goes in front, and the placeholders grow.
+    const rehearsal = flat.match(/`(Rehearsal only\. [^`]*)`/)?.[1]
+    assert.ok(rehearsal, 'no rehearsal line')
+    const length = rehearsal.length + profile.prompt.length
+    assert.ok(length <= 1925, `the prompt template has ${length} characters with the rehearsal line`)
   })
 
   test(`${skill}: the profile answers first and keeps notes to the user in one last line`, () => {
@@ -172,13 +175,50 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     const { prompt } = JSON.parse(text.match(/```json\n([\s\S]*?)```/)?.[1] ?? 'null')
     assert.doesNotMatch(prompt, /start with that sentence/i)
     assert.ok(prompt.includes('answer first anyway'), 'the profile does not answer before the say sentence')
-    assert.ok(prompt.includes('Use the say sentence only when the question asks for exactly that fact.'))
+    // "Have you run Cassandra?" asks for exactly the missing fact, so in a design round that condition brought the holding line back.
+    const only = skill === 'extrabrain-prepare-system-design-interview' ? '' : 'the question asks for exactly that fact and '
+    assert.ok(prompt.includes(`Use the say sentence only when ${only}you have nothing else true to say, never as an extra line.`))
+    if (!only) assert.ok(prompt.includes('answer first anyway, also to "Have you run X?": open with the closest true fact the documents give, or if none, with how I would do it'))
     assert.ok(prompt.includes('Every line I say is in first person.'))
     assert.ok(prompt.includes('end with one short line: "Your detail: ..."'), 'no single last line for the user')
     assert.ok(prompt.includes('never guess'))
-    assert.ok(prompt.includes('My reasons, motives, opinions, feelings, lessons and examples never get a closest fact or a guess'), 'answer-first can fill a motive or opinion')
+    // Holding lines for opinion, lesson and example questions made live answers stall in the third interview test.
+    assert.ok(prompt.includes('Answer opinion, lesson and example questions directly from the documents, with one specific example when they have one, never with the say sentence.'))
+    assert.ok(prompt.includes('My reasons, motives and feelings never get a closest fact or a guess'), 'answer-first can fill a motive')
+    assert.ok(prompt.includes('Never say or hint that I lack experience or have not done something unless the documents say so'), 'a gap can become a claim')
+    assert.ok(prompt.includes('never turn what I would or might do into something I do or did'), 'a suggestion can become a past action')
+  })
+
+  test(`${skill}: an opinion, lesson or example question with no material still has something to write and say`, () => {
+    const files = markdownFiles(`skills/${skill}`).map((file) => readFileSync(file, 'utf8').replace(/\s+/g, ' ')).join(' ')
+    assert.match(files, /no invented (one|example) and no "I haven't had one"/)
+    assert.ok(flat.includes('Until then, say: "<the direct answer in the files for an opinion, lesson or example question, otherwise the say sentence>"'))
+  })
+
+  test(`${skill}: no text sets a minimum length`, () => {
+    // The validators rejected complete sections of 143 to 149 characters in the third interview test.
+    assert.ok(flat.includes('cover what the round needs, no padding'))
+    for (const file of markdownFiles(`skills/${skill}`)) {
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /at least (\d+|two|three|five|six|eight) (characters|numbered|questions|stories|concrete)/i, `${file} sets a minimum`)
+    }
   })
 }
+
+const GAP_RULE =
+  'A missing fact never becomes a claim in the words to say. Never write that the user lacks experience, has not done, used, or worked with something, ' +
+  'or never did it, unless the user said so in this conversation or their documents say so; leave the gap out of the words and name the missing fact in the ' +
+  '"Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say what the user would, could, or might do, ' +
+  'never turn it into something the user already did.'
+
+test('every skill that prepares a session has the same rule for missing facts', () => {
+  // Skills share no files, so each one carries its own copy, word for word.
+  const preparing = skills.filter((skill) => readFileSync(`skills/${skill}/SKILL.md`, 'utf8').includes('prepare_session'))
+  assert.deepEqual(preparing, ['extrabrain-prepare-interview', 'extrabrain-prepare-system-design-interview', 'use-extrabrain'])
+  for (const skill of preparing) {
+    const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8').replace(/\s+/g, ' ')
+    assert.equal(text.split(GAP_RULE).length - 1, 1, `${skill} does not have the rule once, word for word`)
+  }
+})
 
 test('no skill text has a placeholder that Claude Code replaces with the skill arguments', () => {
   // $0 to $9 and $ARGUMENTS are replaced before the agent reads the text, also inside code blocks.

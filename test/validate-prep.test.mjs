@@ -123,6 +123,70 @@ const interviewPrep = ({ sources = SOURCE_LISTS.bracket, problemExtra = '', brie
   return files
 }
 
+// One file per kind with a single item in every list, so nothing pads a round that needs no more.
+const SMALL_KINDS = {
+  questions: { 'Q1. Why us?': '**Model answer:** Your ledger work.', 'Common mistakes': 'Rambling.' },
+  stories: {
+    'Competency map': '| Competency | Story |\n|---|---|\n| Ownership | 1 |',
+    'Story 1. Ledger': '**Situation:** a. **Action:** b. **Result:** c.',
+    'Likely questions': '1. A hard project? Story 1.'
+  },
+  case: {
+    Prompt: 'Design a ledger.', 'Clarifying questions': 'Scale?', Approach: 'Simple first.', 'Model answer': 'Two tables.',
+    'Trade-offs and alternatives': 'One store.', 'Follow-ups': '1. Failover? A replica.', 'Timed walkthrough': '0-5 a, 5-20 b, 20-45 c.'
+  }
+}
+const smallTopic = (n, kind, drop) =>
+  [`# Acme backend: Small ${n}`, `**Kind:** ${kind}`, '## Why it matters - Small\nThey ask it.']
+    .concat(Object.entries(SMALL_KINDS[kind]).map(([title, body]) => `## ${title} - Small\n${title === drop ? 'Prose only.' : body}`))
+    .concat('## Sources - Small\nUser-provided material')
+    .join('\n\n') + '\n'
+const smallPrep = (drop) => {
+  const files = { '00-acme-brief.md': interviewBrief(SOURCE_LISTS.bracket) }
+  Object.keys(SMALL_KINDS).forEach((kind, i) => (files[`0${i + 1}-acme-${kind}.md`] = smallTopic(i + 1, kind, drop)))
+  return files
+}
+
+test(`${INTERVIEW}: one question, one story and one follow-up are enough`, { skip }, () => {
+  const result = validate(INTERVIEW, smallPrep())
+  assert.equal(result.stdout, 'OK: Acme backend brief and 3 topic files are complete\n')
+})
+
+for (const list of ['Likely questions', 'Follow-ups']) {
+  test(`${INTERVIEW}: ${list} without a numbered list fails`, { skip }, () =>
+    assert.match(validate(INTERVIEW, smallPrep(list)).stdout, new RegExp(`${list} needs numbered items`)))
+}
+
+// A label or a list number is not an answer: each needs something after it.
+for (const [label, from, to, problem] of [
+  ['a model answer with no text', '**Model answer:** Your ledger work.', '**What they are testing:** Fit.\n**Model answer:**\n**Follow-ups:** Why now?', /has nothing after Model answer/],
+  ['a story with an empty result', '**Result:** c.', '**Result:**\n**Use for:** ownership.', /has nothing after Result/],
+  ['a story of bare labels', '**Situation:** a. **Action:** b. **Result:** c.', 'Situation Action Result', /needs a Action/],
+  ['a list with an empty item', '1. A hard project? Story 1.', '1. ', /Likely questions needs numbered items/]
+]) {
+  test(`${INTERVIEW}: ${label} fails`, { skip }, () => {
+    const files = smallPrep()
+    const name = Object.keys(files).find((file) => files[file].includes(from))
+    files[name] = files[name].replace(from, to)
+    assert.match(validate(INTERVIEW, files).stdout, problem)
+  })
+}
+
+for (const answer of ['**Model answer (60 seconds):**\n\n**Yes.** I led it.', '### Model answer\nI led it.', '- Model answer: I led it.']) {
+  test(`${INTERVIEW}: the label form ${JSON.stringify(answer)} passes`, { skip }, () => {
+    const files = smallPrep()
+    files['01-acme-questions.md'] = files['01-acme-questions.md'].replace('**Model answer:** Your ledger work.', answer)
+    assert.match(validate(INTERVIEW, files).stdout, /^OK:/)
+  })
+}
+
+test(`${SYSTEM_DESIGN}: a decimal number is not a numbered list`, { skip }, () => {
+  const files = systemDesignPrep()
+  const name = '01-acme-streaks-1.md'
+  files[name] = files[name].replace(PROBLEM_SECTIONS['Follow-up questions'], '1.5 million users.')
+  assert.match(validate(SYSTEM_DESIGN, files).stdout, /Follow-up questions needs numbered items/)
+})
+
 // --- shared cases -------------------------------------------------------------------------------
 
 const LONG_PARAGRAPH = `\n\n${'A sentence that runs on without a break. '.repeat(40)}`
@@ -162,6 +226,29 @@ for (const [skill, prep, okLine] of [
 
   test(`${skill}: an unlisted source in a grouped citation fails`, { skip }, () =>
     fails(prep({ problemExtra: ' Two claims [S1, S7].' }), /\[S7\] is cited but not listed in Sources/))
+
+  test(`${skill}: short sections pass, because there is no minimum length`, { skip }, () => {
+    const files = prep()
+    for (const name of Object.keys(files)) files[name] = files[name].replaceAll(filler(), 'One plain sentence [S1].')
+    passes(files)
+  })
+
+  test(`${skill}: an empty section fails`, { skip }, () => {
+    const files = prep()
+    const [name] = Object.keys(files).filter((file) => file.startsWith('01-'))
+    files[name] = files[name].replace(/^(## (?:1\. )?Why .*\n)[\s\S]*?(?=^## )/m, '$1\n')
+    fails(files, /section 'Why .*' is empty/)
+  })
+
+  test(`${skill}: an empty section in the brief fails`, { skip }, () => {
+    const files = prep()
+    const brief = Object.keys(files).find((name) => name.startsWith('00-'))
+    files[brief] = files[brief].replace(/^(## Preparation plan\n)[\s\S]*?(?=^## )/m, '$1\n')
+    fails(files, /brief\.md: section 'Preparation plan' is empty/)
+  })
+
+  test(`${skill}: a short sentence to say aloud is enough`, { skip }, () =>
+    passes(prep({ problemExtra: '\n\n[confirm: notice period | say: "One month"]' })))
 
   test(`${skill}: a long paragraph in the brief fails`, { skip }, () =>
     fails(prep({ briefExtra: LONG_PARAGRAPH }), /00-acme-.*brief\.md: paragraph over 1500 chars/))

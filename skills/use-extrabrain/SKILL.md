@@ -139,6 +139,17 @@ for context or notes: put those in a document or in the profile's prompt.
   `documentIds` and `overrides`, then read `extrabrain://preparation/next` again to confirm it. On a conflict, use the
   current revision and a new `requestId`.
 
+When you write words for the user to say in that session, in a document or in the profile's prompt:
+
+A missing fact never becomes a claim in the words to say. Never write that the user lacks experience,
+has not done, used, or worked with something, or never did it, unless the user said so in this
+conversation or their documents say so; leave the gap out of the words and name the missing fact in
+the "Your detail:" line. Keep a suggestion as a suggestion: when the documents or the conversation say
+what the user would, could, or might do, never turn it into something the user already did.
+
+The "Your detail:" line is the last line of a live answer, where the app names what the user must add. Ask for it in the
+profile's prompt. In a document, name the missing fact in a note next to the answer, outside the words to say.
+
 Tell the user how it behaves: search in that session uses only the chosen documents, and its profile wins over the
 pinned one. Only a new conversation takes a preparation, so press Listen before typing anything. On a newer app, Listen
 uses a preparation with a start time by itself from 15 minutes before it to 60 minutes after, and keeps it until then; one

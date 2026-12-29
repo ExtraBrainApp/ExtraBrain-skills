@@ -2,8 +2,9 @@
 
 Every file must contain every required section for its kind, in the order given, with these
 exact `##` heading prefixes. You may add extra `##` sections between required ones when a topic
-needs them. If a required section matters little for a topic, still write it: say briefly why
-and what to know anyway. Never omit it.
+needs them. Cover what the round needs, no padding: no section, answer or list has a minimum length.
+If a required section matters little for a topic, still write it, in one sentence if that is enough.
+Never omit it.
 
 ## Completion checklist
 
@@ -23,18 +24,21 @@ Brief:
 - [ ] `##` sections in order: `The interview`, `What they will assess`, `Research summary`,
       `Preparation files`, `Preparation plan`, `Questions to ask them`, `Sources`.
 - [ ] `Preparation files` is a numbered list with exactly one item per topic file.
-- [ ] `Questions to ask them` has at least three numbered questions.
+- [ ] `Questions to ask them` is a numbered list.
 
 Each topic file:
 
 - [ ] First line `# <Interview title>: <Topic title>`, followed by a `**Kind:**` line naming one
       of `questions`, `concepts`, `stories`, `case`, or `cheatsheet`.
 - [ ] Every required section for its kind, in order, each `##` heading ending with
-      ` - <short topic name>`, and each except Sources with at least 150 characters of content.
+      ` - <short topic name>`, and each with content that covers what the round needs, no padding.
 - [ ] The kind-specific checks below.
 - [ ] Every gap is written as `[confirm: <fact> | say: "<sentence>"]`. A "how did you" gap has the
-      closest true fact and an "I would" approach in front of it; a reason, motive, opinion,
-      feeling, lesson or example gap has neither, only the holding line.
+      closest true fact and an "I would" approach in front of it. An opinion, lesson or example
+      question has a direct answer from the user's material in front of it. A reason, motive or
+      feeling gap has neither, only the holding line.
+- [ ] No answer says that the user lacks experience or has not done something, unless the user or
+      their material says so, and nothing the user would, could or might do is told as done.
 - [ ] No paragraph or list block over 1,500 characters outside fenced code.
 
 Brief and topic files:
@@ -93,15 +97,18 @@ unknown fact as one marker, on its own line after the answer:
   it is an honest holding line, such as "I'd want to check that and come back to you" or "I'd like
   to give you a proper answer to that. Can we come back to it?". Anything else is an invented
   fact.
-- Reasons, motives, preferences, opinions, lessons, examples, and other interviews are facts only
-  the user knows. If the user did not state one, use a holding line, and leave it out of the
-  answer around the marker too. A likely or flattering guess is still invented:
+- Reasons, motives, preferences, feelings, and other interviews are facts only the user knows. If the
+  user did not state one, use a holding line, and leave it out of the answer around the marker too. A
+  likely or flattering guess is still invented:
   - Why are you leaving? Not "I'm looking for bigger scope", unless the user wrote that.
   - Why us? Not "What draws me is your mission".
-  - What did you learn? Not "I'd repeat the shadow mode", even if the shadow mode is in the resume.
   - Are you interviewing elsewhere? Not "I'm talking to a few companies".
 - A feeling, a denial, and a commitment are facts too. Not "I've enjoyed my time there", "I haven't
-  seen your guidance", or "I'm happy with the advertised range", unless the user said so.
+  seen your guidance", or "I'm happy with the advertised range", unless the user said so. For missing
+  experience, a soft form is still a claim: not "that's not on my CV", "not yet", or "I haven't started
+  one". Open with the closest true fact instead.
+- A `say` sentence does not hint at an unknown fact either: not "the rota I was on" when nobody said
+  there was one.
 - It sounds natural aloud, is not an instruction to the user, and does not mention documents.
 - The answer around the marker is complete without it. Never put a marker inside a sentence the user
   would speak, or in a table.
@@ -109,9 +116,19 @@ unknown fact as one marker, on its own line after the answer:
   or kept people aligned), put what the user can say until then in front of the marker: the closest
   true fact from their material and a general approach in first person that starts "I would". It
   says how they would do it, never that they did it, and never picks an example for them.
-- Reasons, motives, opinions, feelings, lessons and examples get no closest fact and no general
-  approach, as above: only the holding line. "Tell me about a time" gets the closest true fact
-  about the situation and at most an "I would" for the method, never a chosen example.
+- An opinion, lesson or example question gets a direct answer from the user's material, with one
+  specific example when the material has one. Tell what happened as fact. Say a view or lesson the user
+  did not state as what they would do, never as "I learned" or "I believe". If a marker follows, it
+  only adds the missing detail. For a resume that says shadow mode ran five weeks before a ledger
+  switch:
+  - What did you learn from that project? "I'd run the new ledger next to the old one again before
+    switching. On the payouts ledger we did that for five weeks and switched with no downtime."
+  - Tell me about a disagreement, or a mistake you made, with nothing in the material: no invented
+    one and no "I haven't had one". Say how the user would handle one, such as "I would say so early,
+    fix the impact first, then change the step that let it happen", then the marker. Never write
+    advice on how to pick or tell an example: it is not something to say aloud.
+- Reasons, motives and feelings get no closest fact and no general approach, as above: only the
+  holding line.
 - Keep the marker in the same section as the question, so one search result holds both.
 
 ## Interview brief
@@ -142,7 +159,7 @@ to memorise. Then the employer's AI rule with its citation, and how to use Extra
 setup, in mock interviews only and closed before the real interview; otherwise, which profile is pinned.
 
 ## Questions to ask them
-At least three numbered, specific questions for the interviewer, each with why it is a good one.
+Numbered, specific questions for the interviewer, each with why it is a good one.
 
 ## Sources
 Numbered URLs cited in this file as [S1], [S2], and so on, or `User-provided material`.
@@ -171,10 +188,10 @@ Why this topic will come up in this interview, with citations [S#].
 ## Q1. <The question as an interviewer would ask it> - <short>
 **What they are testing:** one sentence.
 **Model answer:** the complete answer the user could give, in their voice and at their level.
-**Follow-ups:** two or three likely follow-ups, each with a one- or two-sentence answer.
+**Follow-ups:** the likely follow-ups, each with a short answer.
 
 ## Q2. ... - <short>
-(at least eight questions, ordered from most to least likely)
+(the questions the round is likely to ask, ordered from most to least likely)
 
 ## Common mistakes - <short>
 The answers that lose points on this topic and what to say instead.
@@ -182,7 +199,7 @@ The answers that lose points on this topic and what to say instead.
 ## Sources - <short>
 ````
 
-Checks: at least eight `Q<n>.` sections, each containing `Model answer`.
+Checks: every `Q<n>.` section contains `Model answer`.
 
 ## Kind: concepts
 
@@ -196,18 +213,18 @@ Each concept with a precise definition, how it works, and when it applies. Add m
 sections after this one for large sub-areas, each ending with ` - <short>`.
 
 ## Worked examples - <short>
-At least two concrete examples worked through step by step: code, calculations, scenarios, or
-procedures, as the field requires.
+Concrete examples worked through step by step: code, calculations, scenarios, or procedures, as the
+field requires.
 
 ## Common mistakes - <short>
 
 ## Likely questions - <short>
-At least six numbered questions, each with a two- to four-sentence answer.
+The likely questions, numbered, each with a direct answer.
 
 ## Sources - <short>
 ````
 
-Checks: at least six numbered items in `Likely questions`.
+Checks: numbered items in `Likely questions`.
 
 ## Kind: stories
 
@@ -227,16 +244,19 @@ A table mapping each competency to the story that best evidences it.
 **Use for:** the questions this story answers.
 
 ## Story 2. ... - <short>
-(at least three stories)
+(one section for each real story worth telling in this round; never stretch or split one to have more.
+A likely question with no real story is not a story: never write an empty one. Give it its own
+`## Q<n>.` section with `Model answer`, here or in a questions file, as "Facts only the user knows"
+describes)
 
 ## Likely questions - <short>
-At least six numbered behavioral questions, each naming the story to use and the angle to stress.
+The likely behavioral questions, numbered, each naming the story to use and the angle to stress.
 
 ## Sources - <short>
 ````
 
-Checks: at least three `Story <n>.` sections, each containing `Situation`, `Action`, and
-`Result`; a table in `Competency map`; at least six numbered items in `Likely questions`.
+Checks: every `Story <n>.` section contains `Situation`, `Action`, and `Result`; a table in
+`Competency map`; numbered items in `Likely questions`.
 
 ## Kind: case
 
@@ -263,7 +283,7 @@ sections after this one for large parts of the answer.
 ## Trade-offs and alternatives - <short>
 
 ## Follow-ups - <short>
-At least five numbered follow-up questions, each with a two- or three-sentence answer.
+The likely follow-up questions, numbered, each with a direct answer.
 
 ## Timed walkthrough - <short>
 At least three timed phases such as `0–5 min`, each with what to say and one thing to watch.
@@ -271,7 +291,7 @@ At least three timed phases such as `0–5 min`, each with what to say and one t
 ## Sources - <short>
 ````
 
-Checks: at least five numbered items in `Follow-ups`; at least three timed phases in
+Checks: numbered items in `Follow-ups`; at least three timed phases in
 `Timed walkthrough`.
 
 ## Kind: cheatsheet
@@ -286,9 +306,9 @@ Facts, numbers, formulas, definitions, commands, or snippets, as tables or short
 `##` sections after this one to group them.
 
 ## Likely questions - <short>
-At least six numbered questions answered directly from the reference above.
+The likely questions, numbered, answered directly from the reference above.
 
 ## Sources - <short>
 ````
 
-Checks: a table or list in `Quick reference`; at least six numbered items in `Likely questions`.
+Checks: a table or list in `Quick reference`; numbered items in `Likely questions`.
