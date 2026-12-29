@@ -28,7 +28,9 @@ Each problem file:
 - [ ] First line `# <Company>: <Problem title>`, followed by a `**Likelihood:**` line.
 - [ ] All 22 `##` sections below, numbered `1.`–`22.` in order, each heading ending with
       ` - <short problem name>`, and each with content that covers what the round needs, no padding.
-- [ ] Scale estimation: QPS math with numbers, and storage both raw and replicated.
+- [ ] Scale estimation: opens with a `**Say aloud:**` paragraph giving users, requests per second and
+      storage, each with its source or marked as an assumption, then QPS math with numbers, and
+      storage both raw and replicated.
 - [ ] API design: an endpoint table, HTTP methods (or named RPCs), a fenced example request and
       response, and idempotency for writes.
 - [ ] Data model: a fenced DDL or key schema, primary or partition keys, and indexes.
@@ -75,7 +77,7 @@ Technical consistency, for each problem file:
 - [ ] Database claims are valid: partial index and constraint predicates are immutable (no
       `now()`), a failed statement aborts a PostgreSQL transaction unless a savepoint is used,
       and claimed product features (for example task deletion by name) are described correctly.
-- [ ] Every estimation chain is recomputed. Each quantity has one value across sections and
+- [ ] Every estimation chain is recomputed, and the `**Say aloud:**` numbers match it. Each quantity has one value across sections and
       files, and 10× figures are derived from the stated base figures.
 
 Company brief:
@@ -123,6 +125,13 @@ read/write ratio, growth horizon, existing stack, and the key non-functional con
   durability, privacy, and compliance.
 
 ## 5. Scale estimation - <short name>
+**Say aloud:** the load estimate as the user would speak it, in at most five sentences with round
+numbers: users, requests per second (average and peak), and storage. Say in the same sentence where
+each number comes from: a source with [S#], or "I'll assume". For example: "Monzo says it has 10
+million customers [S2]. I'll assume each makes two payments a day, so 20 million payments, about 230 a
+second. I'll assume a 5 times peak, so about 1,200 a second. At 1 KB each, also an assumption, that is
+20 GB a day, about 7 TB a year before replication."
+
 Show each multiplication chain with units: users × actions/user/day = requests/day →
 average QPS → peak QPS (state the peak factor). Cover read QPS, write QPS, read:write ratio,
 storage per record × records = storage/day → per year, raw and replicated (for example

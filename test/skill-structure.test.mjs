@@ -302,6 +302,12 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
   })
 }
 
+test('the system design skill prepares a load estimate to say out loud', () => {
+  const text = readFileSync('skills/extrabrain-prepare-system-design-interview/SKILL.md', 'utf8').replace(/\s+/g, ' ')
+  assert.ok(text.includes('Every case needs a short load estimate the user can say out loud: users, requests per second and storage'))
+  assert.ok(text.includes('Say where each number comes from in the same sentence'))
+})
+
 const GAP_RULE =
   'A missing fact never becomes a claim in the words to say. Never write that the user lacks experience, has not done, used, or worked with something, ' +
   'or never did it, unless the user said so in this conversation or their documents say so; leave the gap out of the words and name the missing fact in the ' +

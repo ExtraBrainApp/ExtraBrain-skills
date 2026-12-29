@@ -42,7 +42,9 @@ const PROBLEM_SECTIONS = {
   'Interview prompt': '',
   'Clarifying questions': '',
   Requirements: '',
-  'Scale estimation': 'Peak write QPS is 12,000 per second; 2 TB raw, 6 TB with 3x replication.',
+  'Scale estimation':
+    '**Say aloud:** "Acme has 10 million users [S1]. I\'ll assume two writes a day each, about 230 a second, ' +
+    'and 1 KB per write, so 20 GB a day."\n\nPeak write QPS is 12,000 per second; 2 TB raw, 6 TB with 3x replication.',
   'API design':
     '| Method | Path |\n|---|---|\n| POST | /v1/streaks |\n\n```http\nPOST /v1/streaks\n```\n\n' +
     'Writes take an idempotency key.',
@@ -67,7 +69,7 @@ const PROBLEM_SECTIONS = {
 
 const problemFile = (n, sources, extra = '') => {
   const sections = Object.entries(PROBLEM_SECTIONS).map(
-    ([title, body], i) => `## ${i + 1}. ${title} - Streaks ${n}\n${filler()}\n\n${body}${i === 0 ? extra : ''}\n`
+    ([title, body], i) => `## ${i + 1}. ${title} - Streaks ${n}\n${title === 'Scale estimation' ? `${body}\n\n${filler()}` : `${filler()}\n\n${body}`}${i === 0 ? extra : ''}\n`
   )
   sections.push(`## 22. Sources - Streaks ${n}\n${sources}\n`)
   return `# Acme: Streaks ${n}\n\n**Likelihood:** High\n\n${sections.join('\n')}`
@@ -89,6 +91,36 @@ const systemDesignPrep = ({ sources = SOURCE_LISTS.bracket, problemExtra = '', b
   const files = { '00-acme-company-brief.md': companyBrief(sources, briefExtra) }
   for (let n = 1; n <= 5; n++) files[`0${n}-acme-streaks-${n}.md`] = problemFile(n, sources, problemExtra)
   return files
+}
+
+// The load estimate the user can say out loud, with the source or assumption behind each number.
+const withEstimate = (from, to) => {
+  const files = systemDesignPrep()
+  const name = '01-acme-streaks-1.md'
+  assert.ok(files[name].includes(from))
+  files[name] = files[name].replace(from, to)
+  return validate(SYSTEM_DESIGN, files).stdout
+}
+
+for (const [label, from, to, problem] of [
+  ['no spoken estimate', '**Say aloud:**', '', /must open with a '\*\*Say aloud:\*\*' load estimate/],
+  ['no requests per second', 'about 230 a second', 'quite a lot', /load estimate needs requests per second/],
+  ['no storage', 'and 1 KB per write, so 20 GB a day', 'and small writes', /load estimate needs storage/],
+  ['a second region instead of a rate', 'about 230 a second', 'and a second region', /load estimate needs requests per second/],
+  ['a storage unit without a number', 'and 1 KB per write, so 20 GB a day', 'and some GB', /load estimate needs storage/],
+  ['a paragraph in front of it', '**Say aloud:**', 'The math comes first.\n\n**Say aloud:**', /must open with a/],
+  ['no source or assumption', "[S1]. I'll assume two", '. Two', /must say where its numbers come from/]
+]) {
+  test(`${SYSTEM_DESIGN}: a load estimate with ${label} fails`, { skip }, () => assert.match(withEstimate(from, to), problem))
+}
+
+for (const [label, from, to] of [
+  ['storage without a space', 'so 20 GB a day', 'so 20GB a day'],
+  ['a blank line after the label', '**Say aloud:** ', '**Say aloud:**\n\n'],
+  ['a rate named before its number', 'about 230 a second', 'so QPS is about 230'],
+  ['storage in words', '1 KB per write, so 20 GB a day', '1 kilobyte per write, so 20 gigabytes a day']
+]) {
+  test(`${SYSTEM_DESIGN}: a load estimate with ${label} passes`, { skip }, () => assert.match(withEstimate(from, to), /^OK:/))
 }
 
 // --- extrabrain-prepare-interview ---------------------------------------------------------------
