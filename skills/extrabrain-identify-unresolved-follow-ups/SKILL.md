@@ -1,6 +1,6 @@
 ---
 name: extrabrain-identify-unresolved-follow-ups
-description: Finds the important questions, decisions and topics that were left open in one recorded ExtraBrain meeting or call, and says who should act and what to do next. Use when the user asks what is still open, unresolved, undecided or waiting on someone, or what needs follow-up after a session recorded in ExtraBrain. Read-only.
+description: "Use when the user asks what is still open, unresolved, undecided or waiting on someone, or what needs follow-up after a meeting or call recorded in ExtraBrain. Finds the important questions, decisions and topics that one session left open, and says who should act and what to do next. Read-only."
 ---
 
 # ExtraBrain: identify unresolved follow-ups

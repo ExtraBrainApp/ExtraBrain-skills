@@ -31,6 +31,8 @@ for (const skill of skills) {
     assert.ok(frontmatter, 'SKILL.md has no frontmatter')
     assert.equal(field(frontmatter, 'name'), skill)
     assert.ok(field(frontmatter, 'description'), 'description is empty')
+    // Assistants cut long descriptions in their skill list, so the part that decides comes first.
+    assert.match(field(frontmatter, 'description'), /^"?Use when/, 'description does not start with when to use it')
   })
 
   test(`${skill}: local links resolve inside the skill`, () => {
@@ -138,6 +140,9 @@ for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-
     assert.ok(flat.includes('a one-shot or scheduled run such as `claude -p`, or a task given to you as a worker or subagent'), 'a one-shot run waits')
     assert.ok(flat.includes('prepare it again with the new IDs'), 'replaced documents leave the prepared session behind')
     assert.match(flat, /prep not finished: <n> open questions/)
+    assert.ok(flat.includes("Always add the user's own source files to the same batch"), "the user's own files are not imported")
+    assert.ok(flat.includes("the study files and the user's own source files. Add `startsAt`"), "the session leaves out the user's own files")
+    assert.ok(flat.includes('not from a standard list'), 'the questions come from a fixed list')
   })
 
   test(`${skill}: asking is a numbered step that stops a chat before any file is written`, () => {

@@ -80,7 +80,7 @@ Each report opens with the session's title, date and length and says how much of
 
 | Skill | What it does for you |
 | --- | --- |
-| `extrabrain-prepare-interview` | Describe any interview in your own words: behavioral, coding, technical, a case study, a recruiter screen, or a non-technical role. It first checks whether the employer allows AI in interviews. Then it works out what you are likely to be asked, researches the company and role, writes study files with complete model answers, adds them to ExtraBrain as one document group, checks that ExtraBrain finds the answers, and coaches you through them. It ends with a short list of questions only you can answer. |
+| `extrabrain-prepare-interview` | Describe any interview in your own words: behavioral, coding, technical, a case study, a recruiter screen, or a non-technical role. It also prepares other important calls, such as a client or sales call. For an interview, it first checks whether the employer allows AI. Then it works out what you are likely to be asked, researches the company and role, asks for the facts only you know, writes study files with complete model answers, adds them to ExtraBrain together with your own files, checks that ExtraBrain finds the answers, and coaches you through them. It ends with a short list of questions only you can answer. |
 | `extrabrain-prepare-system-design-interview` | Give it a company name. It first checks whether the company allows AI in interviews. Then it researches the company on the web, writes five likely system design questions with complete model answers, adds them to ExtraBrain as a document group, and then coaches you through them. |
 
 ### Manage your reference documents

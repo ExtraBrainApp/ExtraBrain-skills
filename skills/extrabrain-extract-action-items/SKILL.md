@@ -1,6 +1,6 @@
 ---
 name: extrabrain-extract-action-items
-description: Lists the tasks the user personally committed to in one recorded ExtraBrain meeting or call, each with a due date, the quote that proves it, and a concrete next step. Use when the user asks for action items, to-dos, commitments, "what did I promise" or "what do I owe people" from a session recorded in ExtraBrain. Read-only.
+description: "Use when the user asks for action items, to-dos, commitments, 'what did I promise' or 'what do I owe people' from a meeting or call recorded in ExtraBrain. Lists the tasks the user personally committed to in one session, each with a due date, the quote that proves it, and a concrete next step. Read-only."
 ---
 
 # ExtraBrain: extract action items
