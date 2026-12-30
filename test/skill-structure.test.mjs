@@ -104,6 +104,16 @@ test('every session skill picks the latest session by the same rules', () => {
   for (const rule of rules) assert.equal(rule, rules[0])
 })
 
+test('every session skill reads the transcript without filtering it', () => {
+  // The reader joins consecutive lines from one speaker, so a grep that hid repeated lines also hid an answer.
+  const readers = skills.filter((skill) => existsSync(`skills/${skill}/scripts/read-session.mjs`))
+  assert.equal(readers.length, 5)
+  const rule = '2. **Read the whole session.** Read every page exactly as printed. Never pipe it through `grep`, `head` or another filter, even to hide repeated lines, because one printed line can hold several spoken lines. '
+  for (const skill of readers) {
+    assert.ok(readFileSync(`skills/${skill}/SKILL.md`, 'utf8').includes(rule), `${skill} may filter the transcript`)
+  }
+})
+
 for (const skill of ['extrabrain-prepare-interview', 'extrabrain-prepare-system-design-interview']) {
   const text = readFileSync(`skills/${skill}/SKILL.md`, 'utf8')
   const flat = text.replace(/\s+/g, ' ')
