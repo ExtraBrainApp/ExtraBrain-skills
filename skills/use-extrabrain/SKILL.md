@@ -1,6 +1,6 @@
 ---
 name: use-extrabrain
-description: "Works with the user's ExtraBrain library through the standalone extrabrain CLI: their reference documents (uploaded docs, notes, imported preparation material, document groups) and their recorded sessions (meetings, calls and interviews, with transcripts). Imports local files, checks import progress, lists, searches, reads, exports or deletes documents and groups, finds, shows or summarizes recorded sessions and transcripts, sets up a session ahead of time with a profile and documents, and updates the CLI. Use when the user asks about their documents, docs, uploads, notes, sessions, calls, meetings, recordings or transcripts, even without saying ExtraBrain, such as 'delete the pricing notes doc', 'what does my escalation policy say' or 'summarize my latest session', unless they point to a local file or path. For action items, open follow-ups, grammar, communication or interview feedback on a session, or to prepare for an interview, use the matching ExtraBrain skill instead."
+description: "Use when the user asks about their documents, docs, uploads, notes, sessions, calls, meetings, recordings or transcripts, even without saying ExtraBrain, such as 'delete the pricing notes doc', 'what does my escalation policy say' or 'summarize my latest session', unless they point to a local file or path. Works with their ExtraBrain library through the standalone extrabrain CLI: imports local files, checks import progress, lists, searches, reads, exports or deletes documents and groups, finds, shows or summarizes recorded sessions and transcripts, sets up a session ahead of time with a profile and documents, and updates the CLI. For action items, open follow-ups, grammar, communication or interview feedback on a session, or to prepare for an interview or call, use the matching ExtraBrain skill instead."
 ---
 
 # Use ExtraBrain
@@ -129,7 +129,8 @@ for context or notes: put those in a document or in the profile's prompt.
   Several named preparations can wait, and each is picked by its start time. Read `list_session_preparations` first.
   Call `prepare_session` with a new `requestId`, a `name` the user recognises (required, such as `Monzo round 2`),
   `profile`, `documentIds` and `overrides`. Add `startsAt` only when the user gave the exact start time, in ISO 8601 with
-  their time zone; if the date or zone is unclear, ask, or leave it out. Each call adds one, so to change one, or when
+  their time zone. If they named no zone, use the one of this computer and say so; if the date is unclear, leave it out.
+  Without it, the session stays until the user discards it, and they select Use on the start screen before each recording. Each call adds one, so to change one, or when
   one with the same name exists, pass its `preparationId` with its `revision` as `expectedRevision`. To remove one, call `clear_session_preparation` with its
   `preparationId` and `expectedRevision`, only when the user asks. Confirm with `list_session_preparations` (or
   `extrabrain://preparations`) and report its `problem` if it has one.

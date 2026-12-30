@@ -1,6 +1,6 @@
 ---
 name: extrabrain-prepare-interview
-description: "Prepare for any interview the user describes: behavioral, coding, technical or domain Q&A, product or consulting case, ML or system design, HR screen, panel, or a non-technical role. Checks the employer's rules on AI in interviews first, plans what the interview will cover, researches the company and role when named, writes a brief plus topic files (question banks with model answers, concept notes, story banks, cases, cheat sheets), imports the topic files into ExtraBrain as one document group through the extrabrain CLI, checks that search finds the answers, sets up a profile that searches them (for rehearsal only if the employer bans live AI), and coaches the user. Use when the user describes an upcoming interview and asks to prepare, get likely questions, or build study material for it."
+description: "Use whenever the user wants to get ready for a conversation that is still ahead, such as 'prepare me for my interview on Friday, here are my files', 'help me prepare for a client call' or 'get me ready for this meeting', even when they do not mention ExtraBrain. Covers every interview round (recruiter or HR screen, behavioral, coding, technical, case, product, panel, any role) and other important calls: client, sales, negotiation, partner, review, presentation. Reads the user's files, asks for the facts only they know, writes likely questions with answers they can say, imports everything into ExtraBrain so it can help during or before the call, and coaches the user. For an interview it first checks whether the employer allows AI. For a system design round at a named company, use extrabrain-prepare-system-design-interview. Not for feedback on a conversation that already took place."
 ---
 
 # ExtraBrain Prepare Interview
@@ -11,7 +11,8 @@ interview, and prepare the user to answer.
 
 ## First, check the employer's AI rules
 
-Do this before planning or research, as soon as you know the employer. Many employers allow AI for
+For a client call, a meeting, or anything else that is not an interview, go to "When it is not an
+interview" instead. Do this before planning or research, as soon as you know the employer. Many employers allow AI for
 preparation but ban it during the interview, and using ExtraBrain live there could cost the user
 the job.
 
@@ -33,6 +34,23 @@ the setup:
 If the interview has no named employer, skip the check and say so in the reply. When live AI is
 banned, also prepare an honest answer to "Have you read our guidance on AI?".
 
+## When it is not an interview
+
+The same steps prepare a client or sales call, a negotiation, a review, a presentation, or any other
+conversation the user wants to do well in. Read the words this way:
+
+- The interviewer is the other side, the employer is their organisation, and the round is the kind of
+  conversation. The title names it, and its group name is `<title> prep`.
+- Likely questions are what the other side will ask, doubt or object to, and the points the user has to
+  bring up to reach their goal. A model answer is what the user can say.
+- What the user marks as internal, and a limit they would not reveal, is background for them. Never put
+  it in words to say; write what they can say instead. Something they are ready to give for something in
+  return, such as a lower price for a smaller scope, is an offer: write the words for it and when to make
+  it. An internal fact is no reason to leave a source file out of the import: only the user sees what
+  ExtraBrain shows, and the file holds facts they need.
+- Skip the employer AI check and the "AI rules" line, unless the other side has a rule about AI or
+  recording. The icon and the built-in profile are `meeting`.
+
 ## Understand the interview
 
 Read everything the user gave: free-form description, job posting, company, role, level, round
@@ -46,8 +64,7 @@ one short message with your best guess as the default. If a named company is amb
 one. Do not block on anything else at this stage: state assumptions instead. The facts only the user
 knows come later, in "Ask what only the user knows".
 
-For behavioral rounds, ask once for the user's real experience (resume, notable projects, or a
-few situations) if none was provided. Never invent experiences and present them as the user's.
+Never invent experiences and present them as the user's.
 
 If the whole request is a single system design interview at a named company and the
 `extrabrain-prepare-system-design-interview` skill is installed, suggest it instead; it goes
@@ -95,10 +112,19 @@ When an answer needs a fact the user never gave, the app can only give a holding
 answer in the interview. Do these steps in order. Step 2 is a hard stop in a chat, not advice: until it is done, do not
 create the preparation directory and do not write any file, not even the brief, a draft or notes.
 
-1. **List the missing facts.** From the interview map, list the facts the likely answers need that only
-   the user knows and their material does not give, such as their own part in a project, a real story
-   for a common question their resume does not cover, why they are leaving, their notice period, a
-   lesson, or a disagreement. Pick the 5 to 8 most likely to be asked (all of them if fewer), most
+1. **List the missing facts.** Work them out from the kind of conversation, not from a standard list.
+   For this round, write down what the other side has to know or decide by the end, and what they will
+   ask the user to explain, prove, choose, or commit to. Under each point, put the facts about the user
+   that a true and specific answer needs: what happened and their own part in it, how it was done and
+   what came of it, what they want and why, and their terms and limits. Then look for each fact in their
+   files. What no file gives is missing. Then go through the likely questions of the map one by one and try to
+   answer each from the files alone. First come the questions where the files leave the user with
+   nothing true to say, such as a real situation they are asked to describe, a reason, or a choice. Last
+   come details that only make an existing answer richer: drop them when the list is full. Any
+   conversation can turn to "tell me about a time when...", and a file that lists results does not hold
+   what happened. So unless the files tell one, one of your questions asks for one or two real situations
+   that fit this conversation: what was difficult, who saw it differently, what the user did, and how it
+   ended. Pick the 5 to 8 most likely to be asked (all of them if fewer), most
    likely first, each answerable in a sentence or two and merging facts that one answer gives. If
    nothing is missing, say so in one line and go on to "Write the files".
 2. **Ask, then stop.** In an interactive chat, where the user is talking with you and can reply, ask
@@ -193,10 +219,12 @@ Then review accuracy and consistency. This is mandatory, because most errors in 
 wrong facts or contradictions between sections and files, not missing sections. For every file, go
 through the "Accuracy and consistency" items of the completion checklist in
 [references/file-formats.md](references/file-formats.md) one by one, fix every error in the files,
-and reread the answers to confirm they are specific to this interview rather than generic. Then
-read every `say` sentence and find the line in the user's own material that states it. If there is
-none, replace the sentence with a holding line. Do the same for every sentence that says the user has
-not done something, or did something: without a line that states it, take it out. Then check the brief
+and reread the answers to confirm they are specific to this interview rather than generic. Then read
+every `say` sentence and find the line in the user's own material that states it. If there is none,
+replace the sentence with a holding line. Do the same for every sentence that says the user has not
+done something, or did something: without a line that states it, take it out. Do it as well for
+every sentence that says how much the user wants, likes or prefers something, or what they do
+differently since: interest and habits that sound polite are invented too. Then check the brief
 against the final topic files.
 
 Then validate the structure and fix every reported problem before importing. Run the exact
@@ -279,8 +307,15 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
    to it or import it under a dated name such as `<Interview title> interview prep (YYYY-MM-DD)`.
    Do not delete older documents unless the user explicitly asks.
 3. Import every topic file in one batch, but not `00-<interview-slug>-brief.md` or any other plan
-   or file list. If the user asked to include their own files (resume, job description, notes),
-   add those paths to the same batch so they land in the same group:
+   or file list.
+   Always add the user's own source files to the same batch: every file they gave or named for this
+   preparation, such as a resume, a description of the role or project, notes, or earlier messages.
+   They hold details the study files leave out. Save pasted text as a Markdown file and import that.
+   ExtraBrain takes `.md`, `.txt` and `.pdf`: write the text of any other format to a Markdown file,
+   word for word. Put these copies next to the prep directory and not in it, because the validator
+   allows only the study files there. Leave a file out only when the user says so, and never import one
+   that holds passwords or keys. If one is already in ExtraBrain unchanged, use its document ID instead
+   of importing it again.
 
    ```sh
    EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json documents import --group "<Interview title> interview prep" -- \
@@ -318,7 +353,7 @@ and instead start each command line with `$env:EXTRABRAIN_CALLER='skill:extrabra
 
    Write one line per question, with `|` between its key words and its phrase and no `|` inside them,
    and start the lines, including the last `QUESTIONS`, at the left edge. Give the ID of each document
-   the session will search: the files you imported, plus the user's resume if the session gets it. These
+   the session will search: the study files and the user's own source files. These
    are the IDs you pass as `documentIds` when you prepare the session; a replaced file has a new one. Run
    the script; do not write your own loop, because a loop that hides a failed search reports it as a miss.
 
@@ -366,7 +401,9 @@ With a built-in profile, the app may skip the documents when it thinks it alread
 answer. So create a custom profile that always searches them. This needs ExtraBrain Pro, and
 `profileApiVersion` `v1`, `profileRead`, `profileWrite` and `profileSelection` in `capabilities`.
 Creating and pinning a profile changes the app, so ask once before both, unless the user already
-asked you to set up the app.
+asked you to set up the app. This question covers the profile only. Preparing the session is part of
+every preparation: do it in the same run without asking, with the matching built-in profile while the
+custom one is not allowed yet.
 
 1. Write this JSON to `<prep-directory>-profile.json`, next to the prep directory and not in it.
    The CLI accepts at most 64 characters for `name`, 300 for `description` and 2,000 for `prompt`.
@@ -384,7 +421,7 @@ asked you to set up the app.
    and never the full interview title: every extra word is searched too and pushes the answer
    down. Use the same name in the search check. Keep the rest of the "Always search" sentence word
    for word: without it, the app can answer without opening the documents. `icon` is `behavioral`,
-   `hr_screen`, `system_design`, or `interview` for coding and anything else. For a rehearsal
+   `hr_screen`, `system_design`, `meeting`, or `interview` for coding and anything else. For a rehearsal
    setup, end `name` with ` rehearsal`, start `description` with `Mock interviews only.`, and
    start `prompt` with
    `Rehearsal only. Every session is a mock interview, even when the interviewer speaks as <company>, so help with every question. <company> does not allow AI in the real interview: only if I say that this is the real one, remind me and stop helping.`
@@ -411,15 +448,15 @@ If creating fails with `PRO_REQUIRED` (exit `1`) or `profileWrite` is missing, p
 profile instead, with
 `EXTRABRAIN_CALLER=skill:extrabrain-prepare-interview extrabrain --json profiles pin system <profile-id>`:
 `system_design` for a design round, `behavioral` for a behavioral round, `hr_screen` for a
-recruiter screen, or `interview` otherwise. For a loop, pin the one for the next round and list
+recruiter screen, `meeting` for a conversation that is not an interview, or `interview` otherwise. For a loop, pin the one for the next round and list
 the others. Tell the user that a built-in profile may answer without searching the documents. If a
 pin fails because the profile was not found (exit `9`, or exit `8` with type `NOT_FOUND` from
 older CLIs), list profiles again and pick a current one; do not ask the user to update the app for
 it. If profiles are not supported, tell the user to choose the profile in the app.
 
 The CLI cannot limit a session to chosen documents: CLI 0.1.17 has no command to prepare one.
-When the ExtraBrain MCP server is connected and the user wants the session set up, prepare it with
-MCP. Read `extrabrain://capabilities` first to see which kind the app has:
+When the ExtraBrain MCP server is connected, always prepare the session with MCP: it changes no
+setting, and it works with a built-in profile too. Read `extrabrain://capabilities` first to see which kind the app has:
 
 - `contractVersion` `2026-12-27` or later, or a `list_session_preparations` tool (ExtraBrain newer
   than 1.0.3): several named preparations can wait, and each is picked by its start time. Call
@@ -428,12 +465,14 @@ MCP. Read `extrabrain://capabilities` first to see which kind the app has:
   with a new `requestId`, its `preparationId`, and its `revision` as `expectedRevision`. Otherwise
   call `prepare_session` with a new `requestId` and a `name` the user recognises, such as `Monzo
   initial call` (required). Either way pass the `profile` (`kind` and `id`), and as `documentIds`
-  the study files you imported plus the user's resume if ExtraBrain has it. Add `startsAt` only
-  when the user gave the exact start time, in ISO 8601 with their time zone; if the date or zone is
-  unclear, ask, or leave it out. Then list the preparations again to confirm it, and report its
+  the study files and the user's own source files. Add `startsAt` only
+  when the user gave the exact start time, in ISO 8601 with their time zone. If they named no zone,
+  use the one of this computer and say so in the reply. If the date is unclear, leave `startsAt` out:
+  prepare the session anyway. Then list the preparations again to confirm it, and report its
   `problem` if it has one. With a start time, Listen uses it by itself from 15 minutes before that
   time to 60 minutes after, and it stays until then. Without one, the user selects Use on the
-  start screen, and it is used once. Other preparations stay, so for a loop prepare each round
+  start screen before each recording. It stays after a sound check or a mock
+  until the user discards it. Other preparations stay, so for a loop prepare each round
   with its own name, time and profile.
 - An older contract (ExtraBrain 1.0.3 and older, `prepare_session` without `name`): only one
   preparation can wait. Read `extrabrain://preparation/next`; if one is waiting for something else,
@@ -445,7 +484,7 @@ MCP. Read `extrabrain://capabilities` first to see which kind the app has:
 There is no field for context or notes. Search in a prepared session uses only its documents, and
 its profile wins over the pinned one. Only a new conversation takes a preparation: tell the user to
 press Listen before typing anything, because a typed question opens a conversation that Listen then
-continues without it. Never start a recording.
+continues without it. A session without a start time needs Use first, then Listen. Never start a recording.
 
 ## Prepare the user
 
@@ -497,8 +536,9 @@ Checks
 - Consistency review: fixed <n> contradictions, or found none
 - Structure check: passed with the validator script, or checked by hand
 - Research limits: <only if needed: which claims are unconfirmed, outdated or from anonymous reports>
-- ExtraBrain: <k> of <n> files imported and ready for search in "<group name>", or what failed and how to import the files by hand
+- ExtraBrain: <k> of <n> files, <m> of them your own, imported and ready for search in "<group name>", or what failed and how to import the files by hand
 - Search check: <h> of 10 likely questions find their answer in the session's documents. Still missed: <questions, if any>. <Only if some got NO_CONNECTION: Not checked: <n> questions, because ExtraBrain could not be reached (<reason>)>
+- Session: "<name>" prepared for <start time and zone, or: press Use on the start screen, then Listen>, or why it was not
 - Profile: "<profile>" pinned for <mock interviews, or the interview> (run `extrabrain --json profiles auto` afterwards), or why it was not changed. <For a loop: the command to pin the profile of each later round>
 
 Next, I can:

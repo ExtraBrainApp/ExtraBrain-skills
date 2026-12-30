@@ -1,6 +1,6 @@
 ---
 name: extrabrain-review-communication
-description: Reviews how clearly and effectively the user communicated in one recorded ExtraBrain meeting or call. Gives an overall verdict, what worked, and the improvements that matter most, each with the user's words and a better way to say it. Use when the user asks how they came across, how clear or concise they were, or how to communicate better in a session recorded in ExtraBrain. Read-only.
+description: "Use when the user asks how they came across, how clear or concise they were, or how to communicate better in a meeting or call recorded in ExtraBrain. Reviews how clearly and effectively the user communicated in one session: an overall verdict, what worked, and the improvements that matter most, each with the user's words and a better way to say it. Read-only."
 ---
 
 # ExtraBrain: review communication

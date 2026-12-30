@@ -1,6 +1,6 @@
 ---
 name: extrabrain-review-interview
-description: Reviews the user's answers in one recorded ExtraBrain job interview or mock interview. Gives an overall verdict, the strongest moments, the fixes that matter most with stronger example answers, and a one-line note on each question. Use when the user asks how an interview went, for feedback on their answers, or how to answer better next time, for a session recorded in ExtraBrain. Read-only.
+description: "Use when the user asks how an interview went, for feedback on their answers, or how to answer better next time, for a job interview or mock interview recorded in ExtraBrain. Reviews the user's answers in one session: an overall verdict, the strongest moments, the fixes that matter most with stronger example answers, and a one-line note on each question. Read-only."
 ---
 
 # ExtraBrain: review interview

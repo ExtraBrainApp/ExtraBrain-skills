@@ -1,6 +1,6 @@
 ---
 name: extrabrain-check-grammar
-description: Finds up to 10 of the most useful English grammar, phrasing and word-choice fixes in what the user said in one recorded ExtraBrain session. Each fix shows the original, a better version and why, plus the patterns that recur. Use when the user asks to check their grammar or English, or how to say something more naturally, in a meeting, call or interview recorded in ExtraBrain. Read-only.
+description: "Use when the user asks to check their grammar or English, or how to say something more naturally, in a meeting, call or interview recorded in ExtraBrain. Finds up to 10 of the most useful grammar, phrasing and word-choice fixes in what the user said in one session. Each fix shows the original, a better version and why, plus the patterns that recur. Read-only."
 ---
 
 # ExtraBrain: check grammar

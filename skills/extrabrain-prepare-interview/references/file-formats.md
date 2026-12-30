@@ -90,13 +90,14 @@ Never leave a bare `[confirm: ...]`: in the interview it gives the user nothing 
 unknown fact as one marker, on its own line after the answer:
 
 ```markdown
-[confirm: notice period | say: "I'll check my contract and send you the exact notice period today."]
+[confirm: notice period | say: "I'll check my contract and send you the exact notice period."]
 ```
 
 - A `say` sentence is one of two things. Either it states a fact the user gave or a file cites, or
   it is an honest holding line, such as "I'd want to check that and come back to you" or "I'd like
   to give you a proper answer to that. Can we come back to it?". Anything else is an invented
-  fact.
+  fact. The same goes for a promise in a model answer or a holding line: no time, date, price or action
+  the user did not agree to.
 - Reasons, motives, preferences, feelings, and other interviews are facts only the user knows. If the
   user did not state one, use a holding line, and leave it out of the answer around the marker too. A
   likely or flattering guess is still invented:
